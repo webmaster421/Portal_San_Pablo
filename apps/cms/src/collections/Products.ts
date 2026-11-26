@@ -383,12 +383,14 @@ export const Products: CollectionConfig = {
     },
     {
       name: "tags",
-      type: "text",
+      type: "relationship",
+      relationTo: "tags",
       hasMany: true,
       required: false,
       label: "Etiquetas",
       admin: {
-        description: "Introduce etiquetas del producto (ej. bestseller, clásico).",
+        description:
+          "Selecciona una o varias etiquetas para el producto. Puedes buscar por nombre.",
       },
     },
     {

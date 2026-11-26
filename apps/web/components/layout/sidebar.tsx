@@ -28,7 +28,7 @@ export default function Sidebar({
         </div>
 
         <div className="p-4 flex-1 overflow-y-auto">
-          <h2 className="text-xs font-semibold text-black-400 uppercase tracking-wider mb-4">Resumen</h2>
+        
           <nav className="space-y-1">
             {navItems.map((item) => (
               <button

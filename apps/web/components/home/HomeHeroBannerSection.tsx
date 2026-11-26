@@ -40,7 +40,7 @@ export default function HomeHeroBannerSection({
     }
 
     return (
-      <picture>
+      <picture className="block w-full h-full">
         {mobileImageUrl && (
           <source
             media="(max-width: 768px)"
@@ -50,7 +50,7 @@ export default function HomeHeroBannerSection({
         <Image
           src={imageUrl ?? mobileImageUrl ?? ""}
           alt={banner.alt ?? banner.title}
-          className="w-full h-full object-cover rounded-xl"
+          className="block w-full h-full object-cover rounded-xl"
           loading="lazy"
           width={1200}
           height={600}
@@ -95,7 +95,7 @@ export default function HomeHeroBannerSection({
               {banner.link ? (
                 <Link
                   href={banner.link}
-                  className="block w-full"
+                  className="block w-full h-full"
                   onClick={(e) => {
                     e.stopPropagation();
                   }}
@@ -103,7 +103,7 @@ export default function HomeHeroBannerSection({
                   {renderBannerImage(banner)}
                 </Link>
               ) : (
-                renderBannerImage(banner)
+                <div className="w-full h-full">{renderBannerImage(banner)}</div>
               )}
             </SwiperSlide>
           ))

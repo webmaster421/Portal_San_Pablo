@@ -66,6 +66,12 @@ export class ProductService {
     return this.prisma.product.findMany({
       where: { status: "published", visible: true },
       orderBy: { createdAt: "desc" },
+      include: {
+        tags: {
+          where: { active: true },
+          select: { id: true, name: true, slug: true },
+        },
+      },
     });
   }
 
@@ -77,6 +83,12 @@ export class ProductService {
   async findOne(id: number) {
     const product = await this.prisma.product.findFirst({
       where: { id, status: "published", visible: true },
+      include: {
+        tags: {
+          where: { active: true },
+          select: { id: true, name: true, slug: true },
+        },
+      },
     });
 
     if (!product) {
@@ -94,6 +106,12 @@ export class ProductService {
   async findBySlug(slug: string) {
     return this.prisma.product.findFirst({
       where: { slug, status: "published", visible: true },
+      include: {
+        tags: {
+          where: { active: true },
+          select: { id: true, name: true, slug: true },
+        },
+      },
     });
   }
 
@@ -157,7 +175,7 @@ export class ProductService {
     const tags = (query.tags ?? []).map((t) => t.trim()).filter(Boolean);
     if (tags.length > 0) {
       andConditions.push({
-        OR: [{ tags: { hasSome: tags } }, { keywords: { hasSome: tags } }],
+        OR: [{ tags: { some: { name: { in: tags } } } }, { keywords: { hasSome: tags } }],
       });
     }
 
@@ -252,7 +270,7 @@ export class ProductService {
     const tags = (query.tags ?? []).map((t) => t.trim()).filter(Boolean);
     if (tags.length > 0) {
       andConditions.push({
-        OR: [{ tags: { hasSome: tags } }, { keywords: { hasSome: tags } }],
+        OR: [{ tags: { some: { name: { in: tags } } } }, { keywords: { hasSome: tags } }],
       });
     }
 

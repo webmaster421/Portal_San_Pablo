@@ -73,6 +73,7 @@ export interface Config {
     media: Media;
     products: Product;
     banners: Banner;
+    tags: Tag;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +87,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     banners: BannersSelect<false> | BannersSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -280,9 +282,9 @@ export interface Product {
    */
   keywords?: string[] | null;
   /**
-   * Introduce etiquetas del producto (ej. bestseller, clásico).
+   * Selecciona una o varias etiquetas para el producto. Puedes buscar por nombre.
    */
-  tags?: string[] | null;
+  tags?: (number | Tag)[] | null;
   /**
    * Indica si el producto es una novedad; sirve para mostrar una etiqueta en su card.
    */
@@ -310,6 +312,34 @@ export interface Product {
     };
     [k: string]: unknown;
   } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: number;
+  /**
+   * Nombre de la etiqueta.
+   */
+  name: string;
+  /**
+   * Identificador URL amigable. Se genera automáticamente desde el nombre, pero puedes editarlo.
+   */
+  slug: string;
+  description?: string | null;
+  /**
+   * Indica si la etiqueta está activa.
+   */
+  active?: boolean | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  /**
+   * Ingresa ISBNs separados por coma, espacio o nueva línea. Al guardar la etiqueta, se asociarán/desasociarán los productos correspondientes.
+   */
+  productIsbns?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -405,6 +435,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'banners';
         value: number | Banner;
+      } | null)
+    | ({
+        relationTo: 'tags';
+        value: number | Tag;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -568,6 +602,21 @@ export interface BannersSelect<T extends boolean = true> {
   order?: T;
   activationDate?: T;
   deactivationDate?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  active?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  productIsbns?: T;
   updatedAt?: T;
   createdAt?: T;
 }

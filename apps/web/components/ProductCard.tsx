@@ -112,30 +112,9 @@ export default function ProductCard({
           </div>
         )}
 
-        <button
-          type="button"
-          aria-label="Añadir al carrito"
-          onClick={() => onAddToCart?.(product)}
-          className="absolute -bottom-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gray-100 bg-white text-gray-400 shadow-md transition-colors hover:text-gray-800"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.8"
-              d="M3 3h2l.9 4.5M7 13h10l2.2-6.5H5.9M7 13L5.9 7.5M7 13l-1.2 5h12.4M10 21a1 1 0 100-2 1 1 0 000 2zm7 0a1 1 0 100-2 1 1 0 000 2z"
-            />
-          </svg>
-        </button>
       </div>
 
-      <div className="flex flex-col gap-2 px-4 pb-3.5 pt-4">
+      <div className="flex flex-1 flex-col gap-2 px-4 pb-4 pt-4">
         <Link href={`/productos/${product.slug}`} className="block">
           <h3 className="line-clamp-1 text-xs font-semibold text-slate-700 sm:text-sm">
             {product.title}
@@ -150,6 +129,29 @@ export default function ProductCard({
             {formatPrice(product.price)}
           </span>
         </div>
+
+        <button
+          type="button"
+          aria-label="Añadir al carrito"
+          onClick={() => onAddToCart?.(product)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+        >
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+              d="M3 3h2l.9 4.5M7 13h10l2.2-6.5H5.9M7 13L5.9 7.5M7 13l-1.2 5h12.4M10 21a1 1 0 100-2 1 1 0 000 2zm7 0a1 1 0 100-2 1 1 0 000 2z"
+            />
+          </svg>
+          Agregar al carrito
+        </button>
       </div>
     </article>
   );

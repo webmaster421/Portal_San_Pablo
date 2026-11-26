@@ -77,4 +77,106 @@ export class SyncController {
       timestamp: new Date().toISOString(),
     };
   }
+
+  /**
+   * Reconciliación controlada con CMS: desactiva productos huérfanos
+   * (payloadId no presente en la lista autorizada) sin borrado físico.
+   */
+  @Post("products/reconcile")
+  @UseGuards(HmacAuthGuard)
+  async reconcileProducts(
+    @Body()
+    data: {
+      payloadIds?: unknown;
+      expectedSourceCount?: unknown;
+      snapshotGeneratedAt?: unknown;
+      dryRun?: unknown;
+      confirmMassDeactivation?: unknown;
+      allowEmpty?: unknown;
+      reason?: unknown;
+    },
+  ) {
+    if (!Array.isArray(data?.payloadIds)) {
+      throw new BadRequestException("payloadIds debe ser un arreglo");
+    }
+
+    const payloadIds = data.payloadIds.map((id) => Number(id));
+    if (payloadIds.some((id) => !Number.isFinite(id) || id <= 0 || !Number.isInteger(id))) {
+      throw new BadRequestException(
+        "payloadIds debe contener IDs numéricos enteros válidos",
+      );
+    }
+
+    const expectedSourceCount = Number(data?.expectedSourceCount);
+    if (!Number.isFinite(expectedSourceCount) || !Number.isInteger(expectedSourceCount) || expectedSourceCount < 0) {
+      throw new BadRequestException(
+        "expectedSourceCount es obligatorio y debe ser un entero >= 0",
+      );
+    }
+
+    if (payloadIds.length !== expectedSourceCount) {
+      throw new BadRequestException(
+        "expectedSourceCount no coincide con payloadIds.length",
+      );
+    }
+
+    const allowEmpty = data?.allowEmpty === true;
+    if (payloadIds.length === 0 && !allowEmpty) {
+      throw new BadRequestException(
+        "Lista vacía rechazada por defecto; envía allowEmpty=true y confirmMassDeactivation=true solo si es intencional",
+      );
+    }
+
+    if (payloadIds.length === 0 && allowEmpty && data?.confirmMassDeactivation !== true) {
+      throw new BadRequestException(
+        "Una reconciliación vacía requiere confirmMassDeactivation=true",
+      );
+    }
+
+    const snapshotGeneratedAtRaw = data?.snapshotGeneratedAt;
+    if (typeof snapshotGeneratedAtRaw !== "string" || !snapshotGeneratedAtRaw.trim()) {
+      throw new BadRequestException("snapshotGeneratedAt es obligatorio (ISO 8601)");
+    }
+    const snapshotGeneratedAt = new Date(snapshotGeneratedAtRaw);
+    if (Number.isNaN(snapshotGeneratedAt.getTime())) {
+      throw new BadRequestException("snapshotGeneratedAt inválido");
+    }
+    const snapshotAgeMs = Date.now() - snapshotGeneratedAt.getTime();
+    const MAX_SNAPSHOT_AGE_MS = 15 * 60 * 1000;
+    const MAX_FUTURE_SKEW_MS = 2 * 60 * 1000;
+    if (snapshotAgeMs > MAX_SNAPSHOT_AGE_MS) {
+      throw new BadRequestException("snapshotGeneratedAt expirado; genera un snapshot reciente");
+    }
+    if (snapshotAgeMs < -MAX_FUTURE_SKEW_MS) {
+      throw new BadRequestException("snapshotGeneratedAt inválido (en el futuro)");
+    }
+
+    const dryRun = data?.dryRun === true;
+    const confirmMassDeactivation = data?.confirmMassDeactivation === true;
+    const reason =
+      typeof data?.reason === "string" && data.reason.trim()
+        ? data.reason.trim().slice(0, 500)
+        : undefined;
+
+    const result = await this.syncService.reconcileProducts({
+      payloadIds,
+      dryRun,
+      confirmMassDeactivation,
+    });
+
+    return {
+      reconciled: !result.blocked,
+      blocked: result.blocked,
+      requiresMassConfirmation: result.requiresMassConfirmation,
+      dryRun: result.dryRun,
+      deactivatedCount: result.deactivatedCount,
+      orphansCount: result.orphans.length,
+      totalSynced: result.totalSynced,
+      orphanRatio: result.orphanRatio,
+      orphans: result.orphans,
+      snapshotGeneratedAt: snapshotGeneratedAt.toISOString(),
+      reason,
+      timestamp: new Date().toISOString(),
+    };
+  }
 }

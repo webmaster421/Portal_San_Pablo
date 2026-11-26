@@ -29,6 +29,7 @@ export interface SyncProductInput {
   pages?: number | null;
   keywords?: string[];
   tags?: string[];
+  tagPayloadIds?: number[] | null;
   isNew?: boolean;
   visible?: boolean;
   inventory?: number;
@@ -101,6 +102,56 @@ export class SyncService {
 
       const subcategoryConnect = subcategoryIds.map((id) => ({ id }));
 
+      // Resolver tags por payloadId (preferido) o por nombre/slug legado.
+      let tagIds: number[] = [];
+      if (Array.isArray(data.tagPayloadIds)) {
+        const uniqueTagPayloadIds = Array.from(
+          new Set(
+            data.tagPayloadIds.filter(
+              (id): id is number => typeof id === "number" && Number.isFinite(id),
+            ),
+          ),
+        );
+        if (uniqueTagPayloadIds.length > 0) {
+          const tags = await this.prisma.tag.findMany({
+            where: { payloadId: { in: uniqueTagPayloadIds } },
+            select: { id: true, payloadId: true },
+          });
+          const foundByPayloadId = new Map(tags.map((t) => [t.payloadId, t.id]));
+          tagIds = uniqueTagPayloadIds
+            .map((payloadId) => foundByPayloadId.get(payloadId))
+            .filter((id): id is number => typeof id === "number");
+          const missing = uniqueTagPayloadIds.filter((id) => !foundByPayloadId.has(id));
+          if (missing.length > 0) {
+            this.logger.warn(
+              `Tags no encontrados en PostgreSQL para producto payloadId=${data.payloadId}: [${missing.join(", ")}]. Se sincronizarán las asignaciones disponibles.`,
+            );
+          }
+        }
+      } else if (Array.isArray(data.tags)) {
+        const uniqueNames = Array.from(
+          new Set(
+            data.tags
+              .filter((t): t is string => typeof t === "string")
+              .map((t) => t.trim())
+              .filter((t) => t.length > 0),
+          ),
+        );
+        if (uniqueNames.length > 0) {
+          const tags = await this.prisma.tag.findMany({
+            where: {
+              OR: [
+                { name: { in: uniqueNames } },
+                { slug: { in: uniqueNames } },
+              ],
+            },
+            select: { id: true, name: true, slug: true },
+          });
+          tagIds = Array.from(new Set(tags.map((t) => t.id)));
+        }
+      }
+      const tagConnect = tagIds.map((id) => ({ id }));
+
       const result = await this.prisma.product.upsert({
         where: { payloadId: data.payloadId },
         update: {
@@ -125,7 +176,7 @@ export class SyncService {
           appliesShipping: data.appliesShipping ?? false,
           pages: data.pages ?? null,
           keywords: data.keywords ?? [],
-          tags: data.tags ?? [],
+          tags: { set: tagConnect } as any,
           isNew: data.isNew ?? false,
           visible: data.visible ?? true,
           inventory: data.inventory ?? 0,
@@ -154,7 +205,7 @@ export class SyncService {
           appliesShipping: data.appliesShipping ?? false,
           pages: data.pages ?? null,
           keywords: data.keywords ?? [],
-          tags: data.tags ?? [],
+          tags: { connect: tagConnect } as any,
           isNew: data.isNew ?? false,
           visible: data.visible ?? true,
           inventory: data.inventory ?? 0,
@@ -208,5 +259,108 @@ export class SyncService {
         status: "draft",
       },
     });
+  }
+
+  /**
+   * Reconciliación controlada: desactiva lógicamente productos sincronizados
+   * desde CMS cuyo payloadId ya no existe en la fuente editorial autorizada.
+   * No borra físicamente; marca visible=false y status='draft'.
+   */
+  async reconcileProducts(input: {
+    payloadIds: number[];
+    dryRun?: boolean;
+    confirmMassDeactivation?: boolean;
+  }) {
+    const dryRun = input.dryRun === true;
+    const confirmMassDeactivation = input.confirmMassDeactivation === true;
+    const uniquePayloadIds = Array.from(new Set(input.payloadIds));
+
+    const totalSynced = await this.prisma.product.count({
+      where: { payloadId: { not: undefined } },
+    });
+
+    const orphans = await this.prisma.product.findMany({
+      where: {
+        payloadId: { notIn: uniquePayloadIds },
+        OR: [{ visible: true }, { status: { not: "draft" } }],
+      },
+      select: {
+        id: true,
+        payloadId: true,
+        slug: true,
+        title: true,
+        status: true,
+        visible: true,
+      },
+    });
+
+    const orphanRatio = totalSynced > 0 ? orphans.length / totalSynced : 0;
+    const MASS_THRESHOLD_COUNT = 10;
+    const MASS_THRESHOLD_RATIO = 0.2;
+    const requiresMassConfirmation =
+      orphans.length >= MASS_THRESHOLD_COUNT || orphanRatio >= MASS_THRESHOLD_RATIO;
+
+    this.logger.warn(
+      `[Reconcile] snapshot payloadIds=${uniquePayloadIds.length} totalSynced=${totalSynced} orphans=${orphans.length} ratio=${orphanRatio.toFixed(4)} dryRun=${dryRun} confirmMass=${confirmMassDeactivation}`,
+    );
+
+    if (requiresMassConfirmation && !confirmMassDeactivation) {
+      return {
+        dryRun,
+        blocked: true,
+        requiresMassConfirmation: true,
+        deactivatedCount: 0,
+        orphans,
+        totalSynced,
+        orphanRatio,
+      };
+    }
+
+    if (dryRun) {
+      this.logger.warn(
+        `[Reconcile][dry-run] Productos huérfanos detectados: ${orphans.length}`,
+      );
+      return {
+        dryRun: true,
+        blocked: false,
+        requiresMassConfirmation,
+        deactivatedCount: 0,
+        orphans,
+        totalSynced,
+        orphanRatio,
+      };
+    }
+
+    if (orphans.length === 0) {
+      return {
+        dryRun: false,
+        blocked: false,
+        requiresMassConfirmation: false,
+        deactivatedCount: 0,
+        orphans: [],
+        totalSynced,
+        orphanRatio,
+      };
+    }
+
+    const orphanPayloadIds = orphans.map((p) => p.payloadId);
+    const result = await this.prisma.product.updateMany({
+      where: { payloadId: { in: orphanPayloadIds } },
+      data: { visible: false, status: "draft" },
+    });
+
+    this.logger.warn(
+      `[Reconcile] Productos desactivados por no existir en CMS: count=${result.count}, payloadIds=[${orphanPayloadIds.join(",")}]`,
+    );
+
+    return {
+      dryRun: false,
+      blocked: false,
+      requiresMassConfirmation,
+      deactivatedCount: result.count,
+      orphans,
+      totalSynced,
+      orphanRatio,
+    };
   }
 }

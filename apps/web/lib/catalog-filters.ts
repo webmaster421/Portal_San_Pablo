@@ -116,6 +116,21 @@ export function getQuickPriceRanges(bounds: PriceBounds): QuickPriceRange[] {
   });
 }
 
+function normalizeTagValue(value: unknown): string | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed || null;
+  }
+  if (value && typeof value === "object" && "name" in value) {
+    const name = (value as { name?: unknown }).name;
+    if (typeof name === "string") {
+      const trimmed = name.trim();
+      return trimmed || null;
+    }
+  }
+  return null;
+}
+
 export function extractAvailableTags(products: Product[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -123,8 +138,7 @@ export function extractAvailableTags(products: Product[]): string[] {
   for (const product of products) {
     const values = [...(product.tags ?? []), ...(product.keywords ?? [])];
     for (const value of values) {
-      if (typeof value !== "string") continue;
-      const trimmed = value.trim();
+      const trimmed = normalizeTagValue(value);
       if (!trimmed) continue;
       const key = trimmed.toLocaleLowerCase();
       if (seen.has(key)) continue;
@@ -141,8 +155,9 @@ function productHasSelectedTag(product: Product, selectedTags: string[]): boolea
   const selected = new Set(selectedTags.map((tag) => tag.toLocaleLowerCase()));
   const values = [...(product.tags ?? []), ...(product.keywords ?? [])];
   for (const value of values) {
-    if (typeof value !== "string") continue;
-    const trimmed = value.trim().toLocaleLowerCase();
+    const normalized = normalizeTagValue(value);
+    if (!normalized) continue;
+    const trimmed = normalized.toLocaleLowerCase();
     if (trimmed && selected.has(trimmed)) return true;
   }
   return false;

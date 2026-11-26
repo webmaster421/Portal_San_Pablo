@@ -6,6 +6,7 @@ import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ProductModule } from "./products/products.module";
 import { SubcategoriesModule } from "./subcategories/subcategories.module";
+import { TagsModule } from "./tags/tags.module";
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { SubcategoriesModule } from "./subcategories/subcategories.module";
     CategoriesModule,
     BannersModule,
     SubcategoriesModule,
+    TagsModule,
   ],
 })
 export class AppModule {}

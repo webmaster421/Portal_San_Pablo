@@ -1,3 +1,9 @@
+export interface ProductTag {
+  id: number;
+  name: string;
+  slug: string;
+}
+
 /**
  * Interfaz para un producto sincronizado desde Payload CMS vía NestJS API.
  * Contrato de respuesta de GET /api/v1/products y GET /api/v1/products/category/:categoryId.
@@ -23,7 +29,7 @@ export interface Product {
   appliesShipping: boolean;
   pages: number | null;
   keywords: string[];
-  tags: string[];
+  tags: Array<string | ProductTag>;
   isNew: boolean;
   visible: boolean;
   inventory: number;

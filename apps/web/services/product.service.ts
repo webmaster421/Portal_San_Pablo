@@ -11,7 +11,7 @@ import { apiFetch } from "./api-client";
  * Llama a `GET /api/v1/products` de la API central de NestJS.
  */
 export async function getProducts(): Promise<Product[]> {
-  return apiFetch<Product[]>("/api/v1/products");
+  return apiFetch<Product[]>("/api/v1/products", { next: { revalidate: 60 } });
 }
 
 /**
@@ -20,7 +20,7 @@ export async function getProducts(): Promise<Product[]> {
  * Llama a `GET /api/v1/products/slug/:slug` de la API central de NestJS.
  */
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  return apiFetch<Product | null>(`/api/v1/products/slug/${slug}`);
+  return apiFetch<Product | null>(`/api/v1/products/slug/${slug}`, { next: { revalidate: 60 } });
 }
 
 function buildProductsQuery(params: GetProductsByCategoryParams = {}): string {
@@ -62,7 +62,7 @@ export async function getProductsByCategory(
   const query = buildProductsQuery(params);
   return apiFetch<PaginatedCategoryProductsResponse>(
     `/api/v1/products/category/${categoryId}${query}`,
-    init,
+    init ?? { next: { revalidate: 60 } },
   );
 }
 
@@ -79,6 +79,6 @@ export async function getProductsBySubcategory(
   const query = buildProductsQuery(params);
   return apiFetch<PaginatedCategoryProductsResponse>(
     `/api/v1/products/subcategory/${subcategoryId}${query}`,
-    init,
+    init ?? { next: { revalidate: 60 } },
   );
 }

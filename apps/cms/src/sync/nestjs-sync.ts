@@ -162,6 +162,28 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
     ),
   );
 
+  const rawTags = Array.isArray(data.tags) ? data.tags : [];
+  const tagPayloadIds = Array.from(
+    new Set(
+      rawTags
+        .map((item: unknown) => {
+          if (typeof item === "number") return item;
+          if (typeof item === "string" && item.trim() !== "" && !Number.isNaN(Number(item))) {
+            return Number(item);
+          }
+          if (typeof item === "object" && item !== null && "id" in item) {
+            const id = (item as { id?: number | string | null }).id;
+            if (typeof id === "number") return id;
+            if (typeof id === "string" && id.trim() !== "" && !Number.isNaN(Number(id))) {
+              return Number(id);
+            }
+          }
+          return null;
+        })
+        .filter((id): id is number => typeof id === "number" && Number.isFinite(id)),
+    ),
+  );
+
   return {
     payloadId: data.id,
     title: data.title,
@@ -183,7 +205,22 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
     appliesShipping: data.appliesShipping ?? false,
     pages: data.pages ?? null,
     keywords: Array.isArray(data.keywords) ? data.keywords : [],
-    tags: Array.isArray(data.tags) ? data.tags : [],
+    tags: Array.isArray(data.tags)
+      ? data.tags
+          .map((tag: unknown) => {
+            if (typeof tag === "string") return tag.trim();
+            if (typeof tag === "number" && Number.isFinite(tag)) return String(tag);
+            if (typeof tag === "object" && tag !== null) {
+              const obj = tag as { name?: unknown; slug?: unknown; id?: unknown };
+              if (typeof obj.name === "string" && obj.name.trim()) return obj.name.trim();
+              if (typeof obj.slug === "string" && obj.slug.trim()) return obj.slug.trim();
+              if (typeof obj.id === "number" || typeof obj.id === "string") return String(obj.id);
+            }
+            return null;
+          })
+          .filter((tag): tag is string => typeof tag === "string" && tag.length > 0)
+      : [],
+    tagPayloadIds,
     isNew: data.isNew ?? false,
     visible: data.visible ?? true,
     inventory: data.inventory ?? 0,
@@ -291,5 +328,25 @@ export async function deactivateBannerInNestJS(
 ): Promise<void> {
   const body = JSON.stringify({});
   const url = `${getApiUrl()}/api/v1/sync/banners/${payloadId}/deactivate`;
+  await requestWithRetry(url, "PATCH", body);
+}
+
+/**
+ * Envía una etiqueta creada o actualizada a NestJS (upsert idempotente por payloadId).
+ */
+export async function syncTagToNestJS(
+  payload: Record<string, unknown>,
+): Promise<void> {
+  const body = JSON.stringify(payload);
+  const url = `${getApiUrl()}/api/v1/sync/tags`;
+  await requestWithRetry(url, "POST", body);
+}
+
+/**
+ * Desactiva lógicamente una etiqueta en NestJS cuando se elimina de Payload.
+ */
+export async function deactivateTagInNestJS(payloadId: number): Promise<void> {
+  const body = JSON.stringify({});
+  const url = `${getApiUrl()}/api/v1/sync/tags/${payloadId}/deactivate`;
   await requestWithRetry(url, "PATCH", body);
 }

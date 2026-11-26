@@ -11,6 +11,7 @@ import { Categories } from "./collections/Categories";
 import { Media } from "./collections/Media";
 import { Products } from "./collections/Products";
 import { Subcategories } from "./collections/Subcategories";
+import { Tags } from "./collections/Tags";
 import { Users } from "./collections/Users";
 
 const filename = fileURLToPath(import.meta.url);
@@ -46,7 +47,7 @@ export default buildConfig({
     fallbackLanguage: "es",
     supportedLanguages: { es: translations.es },
   },
-  collections: [Users, Categories, Subcategories, Media, Products, Banners],
+  collections: [Users, Categories, Subcategories, Media, Products, Banners, Tags],
   editor: lexicalEditor(),
   secret: payloadSecret,
   typescript: {
