@@ -107,6 +107,7 @@ export class SubcategoriesService {
     return this.prisma.subcategory.findMany({
       where: {
         published: true,
+        category: { active: true },
         ...(params?.categoryId ? { categoryId: params.categoryId } : {}),
         ...(params?.showOnHome !== undefined ? { showOnHome: params.showOnHome } : {}),
       },
@@ -121,7 +122,7 @@ export class SubcategoriesService {
 
   async findPublishedBySlug(slug: string) {
     const subcategory = await this.prisma.subcategory.findFirst({
-      where: { slug, published: true },
+      where: { slug, published: true, category: { active: true } },
       include: {
         category: {
           select: { id: true, name: true, slug: true },
@@ -149,7 +150,7 @@ export class SubcategoriesService {
 
   async findOnePublished(id: number) {
     const subcategory = await this.prisma.subcategory.findFirst({
-      where: { id, published: true },
+      where: { id, published: true, category: { active: true } },
       include: {
         category: {
           select: { id: true, name: true, slug: true },

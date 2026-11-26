@@ -70,12 +70,13 @@ export class ProductService {
   }
 
   /**
-   * Consulta un producto por su ID interno de PostgreSQL.
-   * Lanza NotFoundException si no existe.
+   * Consulta pública de un producto por su ID interno de PostgreSQL.
+   * Solo expone productos publicables: status=published y visible=true.
+   * Lanza NotFoundException si no existe o no es publicable.
    */
   async findOne(id: number) {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
+    const product = await this.prisma.product.findFirst({
+      where: { id, status: "published", visible: true },
     });
 
     if (!product) {
@@ -86,12 +87,13 @@ export class ProductService {
   }
 
   /**
-   * Consulta un producto por su slug.
-   * Devuelve null si no existe (no lanza excepción: el llamante decide cómo manejarlo).
+   * Consulta pública de un producto por su slug.
+   * Solo expone productos publicables: status=published y visible=true.
+   * Devuelve null si no existe o no es publicable (el llamante decide cómo manejarlo).
    */
   async findBySlug(slug: string) {
-    return this.prisma.product.findUnique({
-      where: { slug },
+    return this.prisma.product.findFirst({
+      where: { slug, status: "published", visible: true },
     });
   }
 
@@ -107,6 +109,15 @@ export class ProductService {
     categoryId: number,
     query: FindByCategoryQuery = {},
   ): Promise<PaginatedCategoryProducts> {
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, active: true },
+      select: { id: true },
+    });
+
+    if (!category) {
+      throw new NotFoundException(`Categoría con id ${categoryId} no encontrada`);
+    }
+
     const page = Number.isFinite(query.page) && (query.page ?? 0) > 0 ? Math.floor(query.page!) : 1;
     const rawLimit = Number.isFinite(query.limit) && (query.limit ?? 0) > 0 ? Math.floor(query.limit!) : 12;
     const limit = Math.min(Math.max(rawLimit, 1), 100);
@@ -194,7 +205,7 @@ export class ProductService {
     query: FindByCategoryQuery = {},
   ): Promise<PaginatedCategoryProducts> {
     const subcategory = await this.prisma.subcategory.findFirst({
-      where: { id: subcategoryId, published: true },
+      where: { id: subcategoryId, published: true, category: { active: true } },
       select: { id: true },
     });
 

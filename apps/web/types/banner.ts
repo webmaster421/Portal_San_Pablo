@@ -12,6 +12,8 @@ export interface Banner {
   link: string | null;
   active: boolean;
   order: number;
+  activationDate?: string | null;
+  deactivationDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }

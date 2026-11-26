@@ -347,6 +347,14 @@ export interface Banner {
    * Orden de aparición. Menor valor aparece primero.
    */
   order?: number | null;
+  /**
+   * Opcional. Inicio de vigencia programada. El editor la selecciona en hora de Colombia (America/Bogota); el sistema la almacena y compara como instante UTC.
+   */
+  activationDate?: string | null;
+  /**
+   * Opcional. Fin de vigencia programada. El editor la selecciona en hora de Colombia (America/Bogota); el sistema la almacena y compara como instante UTC.
+   */
+  deactivationDate?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -558,6 +566,8 @@ export interface BannersSelect<T extends boolean = true> {
   link?: T;
   active?: T;
   order?: T;
+  activationDate?: T;
+  deactivationDate?: T;
   updatedAt?: T;
   createdAt?: T;
 }

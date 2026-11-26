@@ -5,7 +5,14 @@ export const Banners: CollectionConfig = {
   slug: "banners",
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "active", "order", "updatedAt"],
+    defaultColumns: [
+      "title",
+      "active",
+      "activationDate",
+      "deactivationDate",
+      "order",
+      "updatedAt",
+    ],
   },
   access: {
     read: () => true,
@@ -81,6 +88,54 @@ export const Banners: CollectionConfig = {
         description: "Orden de aparición. Menor valor aparece primero.",
       },
     },
+    {
+      name: "activationDate",
+      type: "date",
+      required: false,
+      label: "Fecha de activación",
+      admin: {
+        description:
+          "Opcional. Inicio de vigencia programada. El editor la selecciona en hora de Colombia (America/Bogota); el sistema la almacena y compara como instante UTC.",
+        date: {
+          pickerAppearance: "dayAndTime",
+        },
+      },
+      validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
+        if (!value) return true;
+        const deactivation = siblingData?.deactivationDate;
+        if (!deactivation) return true;
+        const activationMs = new Date(value as string | Date).getTime();
+        const deactivationMs = new Date(deactivation as string | Date).getTime();
+        if (Number.isNaN(activationMs) || Number.isNaN(deactivationMs)) return true;
+        return activationMs < deactivationMs
+          ? true
+          : "La fecha de activación debe ser anterior a la fecha de desactivación.";
+      },
+    },
+    {
+      name: "deactivationDate",
+      type: "date",
+      required: false,
+      label: "Fecha de desactivación",
+      admin: {
+        description:
+          "Opcional. Fin de vigencia programada. El editor la selecciona en hora de Colombia (America/Bogota); el sistema la almacena y compara como instante UTC.",
+        date: {
+          pickerAppearance: "dayAndTime",
+        },
+      },
+      validate: (value: unknown, { siblingData }: { siblingData?: Record<string, unknown> }) => {
+        if (!value) return true;
+        const activation = siblingData?.activationDate;
+        if (!activation) return true;
+        const activationMs = new Date(activation as string | Date).getTime();
+        const deactivationMs = new Date(value as string | Date).getTime();
+        if (Number.isNaN(activationMs) || Number.isNaN(deactivationMs)) return true;
+        return activationMs < deactivationMs
+          ? true
+          : "La fecha de desactivación debe ser posterior a la fecha de activación.";
+      },
+    },
   ],
   hooks: {
     afterChange: [
@@ -146,6 +201,15 @@ export const Banners: CollectionConfig = {
               }
             }
 
+            const activationDateRaw = data.activationDate ?? doc?.activationDate ?? null;
+            const deactivationDateRaw = data.deactivationDate ?? doc?.deactivationDate ?? null;
+            const activationDate = activationDateRaw
+              ? new Date(activationDateRaw as string | Date).toISOString()
+              : null;
+            const deactivationDate = deactivationDateRaw
+              ? new Date(deactivationDateRaw as string | Date).toISOString()
+              : null;
+
             await syncBannerToNestJS({
               payloadId: doc?.id ?? data.id,
               title: data.title,
@@ -155,6 +219,8 @@ export const Banners: CollectionConfig = {
               link: data.link ?? null,
               active: data.active ?? true,
               order: data.order ?? 0,
+              activationDate,
+              deactivationDate,
             });
           } catch (error) {
             console.error(

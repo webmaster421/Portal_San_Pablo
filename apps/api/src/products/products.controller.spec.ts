@@ -7,6 +7,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { AdminApiKeyGuard } from "../common/guards/admin-api-key.guard";
 import { ProductController } from "./products.controller";
 import { ProductService } from "./products.service";
+import { CategoryService } from "../categories/categories.service";
 import type { CreateProductDto } from "./dto/create-product.dto";
 import type { UpdateProductDto } from "./dto/update-product.dto";
 
@@ -118,8 +119,17 @@ describe("ProductService - filtrado público y soft delete", () => {
       product: {
         findMany: jest.fn(),
         findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
         delete: jest.fn(),
+        count: jest.fn(),
+        aggregate: jest.fn(),
+      },
+      category: {
+        findFirst: jest.fn(),
+      },
+      subcategory: {
+        findFirst: jest.fn(),
       },
     };
 
@@ -133,6 +143,64 @@ describe("ProductService - filtrado público y soft delete", () => {
     expect(prisma.product.findMany).toHaveBeenCalledWith({
       where: { status: "published", visible: true },
       orderBy: { createdAt: "desc" },
+    });
+  });
+
+  it("findOne debe devolver producto publicado y visible", async () => {
+    const product = { id: 1, status: "published", visible: true };
+    prisma.product.findFirst.mockResolvedValue(product);
+    await expect(service.findOne(1)).resolves.toEqual(product);
+    expect(prisma.product.findFirst).toHaveBeenCalledWith({
+      where: { id: 1, status: "published", visible: true },
+    });
+  });
+
+  it("findOne debe lanzar 404 para producto borrador/no publicable", async () => {
+    prisma.product.findFirst.mockResolvedValue(null);
+    await expect(service.findOne(1)).rejects.toThrow(NotFoundException);
+  });
+
+  it("findBySlug debe filtrar solo publicados y visibles", async () => {
+    prisma.product.findFirst.mockResolvedValue(null);
+    await expect(service.findBySlug("borrador")).resolves.toBeNull();
+    expect(prisma.product.findFirst).toHaveBeenCalledWith({
+      where: { slug: "borrador", status: "published", visible: true },
+    });
+  });
+
+  it("findByCategory no debe recuperar productos no publicables y debe exigir categoría activa", async () => {
+    prisma.category.findFirst.mockResolvedValue({ id: 10 });
+    prisma.product.count.mockResolvedValue(0);
+    prisma.product.findMany.mockResolvedValue([]);
+    prisma.product.aggregate.mockResolvedValue({ _min: { price: null }, _max: { price: null }, _count: { _all: 0 } });
+
+    await service.findByCategory(10, {});
+    expect(prisma.category.findFirst).toHaveBeenCalledWith({
+      where: { id: 10, active: true },
+      select: { id: true },
+    });
+    expect(prisma.product.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ categoryId: 10, status: "published", visible: true }),
+      }),
+    );
+  });
+
+  it("findByCategory debe lanzar 404 si la categoría no está activa", async () => {
+    prisma.category.findFirst.mockResolvedValue(null);
+    await expect(service.findByCategory(10, {})).rejects.toThrow(NotFoundException);
+  });
+
+  it("findBySubcategory debe exigir subcategoría publicada y categoría activa", async () => {
+    prisma.subcategory.findFirst.mockResolvedValue({ id: 5 });
+    prisma.product.count.mockResolvedValue(0);
+    prisma.product.findMany.mockResolvedValue([]);
+    prisma.product.aggregate.mockResolvedValue({ _min: { price: null }, _max: { price: null }, _count: { _all: 0 } });
+
+    await service.findBySubcategory(5, {});
+    expect(prisma.subcategory.findFirst).toHaveBeenCalledWith({
+      where: { id: 5, published: true, category: { active: true } },
+      select: { id: true },
     });
   });
 
@@ -153,5 +221,62 @@ describe("ProductService - filtrado público y soft delete", () => {
     prisma.product.findUnique.mockResolvedValue(null);
     await expect(service.remove(999)).rejects.toThrow(NotFoundException);
     expect(prisma.product.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("CategoryService - visibilidad pública", () => {
+  let service: CategoryService;
+  let prisma: any;
+
+  beforeEach(() => {
+    prisma = {
+      category: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        upsert: jest.fn(),
+        updateMany: jest.fn(),
+      },
+    };
+
+    service = new CategoryService(prisma);
+    jest.clearAllMocks();
+  });
+
+  it("findAll debe devolver solo categorías activas y destacadas", async () => {
+    prisma.category.findMany.mockResolvedValue([]);
+    await service.findAll();
+    expect(prisma.category.findMany).toHaveBeenCalledWith({
+      where: { active: true, featured: true },
+      orderBy: { order: "asc" },
+    });
+  });
+
+  it("findOne debe devolver categoría activa", async () => {
+    const category = { id: 1, active: true };
+    prisma.category.findFirst.mockResolvedValue(category);
+    await expect(service.findOne(1)).resolves.toEqual(category);
+    expect(prisma.category.findFirst).toHaveBeenCalledWith({
+      where: { id: 1, active: true },
+    });
+  });
+
+  it("findOne debe lanzar NotFoundException para categoría inactiva/inexistente", async () => {
+    prisma.category.findFirst.mockResolvedValue(null);
+    await expect(service.findOne(1)).rejects.toThrow(NotFoundException);
+  });
+
+  it("findBySlug debe devolver categoría activa", async () => {
+    const category = { id: 1, slug: "activa", active: true };
+    prisma.category.findFirst.mockResolvedValue(category);
+    await expect(service.findBySlug("activa")).resolves.toEqual(category);
+    expect(prisma.category.findFirst).toHaveBeenCalledWith({
+      where: { slug: "activa", active: true },
+    });
+  });
+
+  it("findBySlug debe lanzar NotFoundException para categoría inactiva/inexistente", async () => {
+    prisma.category.findFirst.mockResolvedValue(null);
+    await expect(service.findBySlug("inactiva")).rejects.toThrow(NotFoundException);
   });
 });

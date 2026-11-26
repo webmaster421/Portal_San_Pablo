@@ -32,14 +32,14 @@ export class ProductController {
 
   /// Listado de productos (GET /api/v1/products)
   @Get()
-  async findAll() {
+  async findAll(): Promise<any> {
     return this.productService.findAll();
   }
 
   /// Consulta por slug (GET /api/v1/products/slug/:slug)
   /// Se define antes que :id para evitar que "/slug/..." coincida con el parámetro :id.
   @Get("slug/:slug")
-  async findBySlug(@Param("slug") slug: string) {
+  async findBySlug(@Param("slug") slug: string): Promise<any> {
     const product = await this.productService.findBySlug(slug);
     if (!product) {
       throw new NotFoundException(`Producto con slug "${slug}" no encontrado`);
@@ -160,7 +160,7 @@ export class ProductController {
 
   /// Consulta por ID (GET /api/v1/products/:id)
   @Get(":id")
-  async findOne(@Param("id") id: string) {
+  async findOne(@Param("id") id: string): Promise<any> {
     const idNum = Number(id);
     if (!Number.isFinite(idNum)) {
       throw new BadRequestException("El id debe ser un número válido");
@@ -172,7 +172,7 @@ export class ProductController {
   /// Protegida: solo accesible con API key administrativa.
   @Post()
   @UseGuards(AdminApiKeyGuard)
-  async create(@Body() data: CreateProductDto) {
+  async create(@Body() data: CreateProductDto): Promise<any> {
     // Validación básica de campos obligatorios
     if (!data.title || !data.slug || !data.isbn) {
       throw new BadRequestException(
@@ -197,7 +197,7 @@ export class ProductController {
   /// Protegida: solo accesible con API key administrativa.
   @Patch(":id")
   @UseGuards(AdminApiKeyGuard)
-  async update(@Param("id") id: string, @Body() data: UpdateProductDto) {
+  async update(@Param("id") id: string, @Body() data: UpdateProductDto): Promise<any> {
     const idNum = Number(id);
     if (!Number.isFinite(idNum)) {
       throw new BadRequestException("El id debe ser un número válido");

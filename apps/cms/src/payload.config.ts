@@ -38,6 +38,9 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    timezones: {
+      defaultTimezone: "America/Bogota",
+    },
   },
   i18n: {
     fallbackLanguage: "es",

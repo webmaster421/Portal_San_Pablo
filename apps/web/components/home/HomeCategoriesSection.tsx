@@ -18,17 +18,17 @@ export default function HomeCategoriesSection({
         {categoriesLoading ? (
           <>
             <article
-              className="flex-shrink-0 w-[220px] sm:w-[250px] lg:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 snap-start"
+              className="shrink-0 w-[220px] sm:w-[250px] lg:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 snap-start"
             >
               <div className="placeholder-box w-16 h-8 bg-white/20 rounded-lg" />
             </article>
             <article
-              className="flex-shrink-0 w-[220px] sm:w-[250px] lg:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 snap-start"
+              className=" shrink-0 w-[220px] sm:w-[250px] lg:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 snap-start"
             >
               <div className="placeholder-box w-16 h-8 bg-white/20 rounded-lg" />
             </article>
             <article
-              className="flex-shrink-0 w-[220px] sm:w-[250px] lg:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 snap-start"
+              className="shrink-0 w-[220px] sm:w-[250px] lg:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 snap-start"
             >
               <div className="placeholder-box w-16 h-8 bg-white/20 rounded-lg" />
             </article>

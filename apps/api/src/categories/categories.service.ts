@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, Logger } from "@nestjs/common";
+import { Injectable, ConflictException, Logger, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { Prisma } from "@prisma/client";
 import type { SyncCategoryInput } from "./dto/sync-category.dto";
@@ -83,31 +83,32 @@ export class CategoryService {
   }
 
   /**
-   * Consulta una categoría por su ID interno de PostgreSQL.
+   * Consulta pública de una categoría por su ID interno de PostgreSQL.
+   * Solo expone categorías activas.
    */
   async findOne(id: number) {
-    const category = await this.prisma.category.findUnique({
-      where: { id },
+    const category = await this.prisma.category.findFirst({
+      where: { id, active: true },
     });
 
     if (!category) {
-      throw new Error(`Categoría con id ${id} no encontrada`);
+      throw new NotFoundException(`Categoría con id ${id} no encontrada`);
     }
 
     return category;
   }
 
   /**
-   * Consulta una categoría por su slug.
-   * Lanza error si no existe.
+   * Consulta pública de una categoría por su slug.
+   * Solo expone categorías activas.
    */
   async findBySlug(slug: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { slug },
+    const category = await this.prisma.category.findFirst({
+      where: { slug, active: true },
     });
 
     if (!category) {
-      throw new Error(`Categoría con slug "${slug}" no encontrada`);
+      throw new NotFoundException(`Categoría con slug "${slug}" no encontrada`);
     }
 
     return category;
