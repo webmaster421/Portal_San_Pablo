@@ -91,10 +91,16 @@ export default function ProductCard({
     );
 
   return (
-    <article className="group flex flex-col overflow-visible rounded-xl border border-gray-100 bg-white shadow-xs">
+    <article className="group relative flex flex-col overflow-visible rounded-xl border border-gray-100 bg-white shadow-xs">
+      <Link
+        href={`/productos/${product.slug}`}
+        className="absolute inset-0 z-10 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+        aria-label={`Ver detalle de ${product.title}`}
+      />
+
       <div className="relative aspect-square w-full rounded-t-xl border-b border-gray-100 bg-white">
         {resolvedImageSrc ? (
-          <div className="h-full w-full p-4">
+          <div className="h-full w-full p-3 sm:p-4">
             <div className="relative h-full w-full">
               <Image
                 src={resolvedImageSrc}
@@ -102,24 +108,21 @@ export default function ProductCard({
                 fill
                 unoptimized
                 className="object-contain transition-transform duration-300 group-hover:-rotate-2 group-hover:scale-105"
-                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                sizes="(max-width: 640px) 50vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
               />
             </div>
           </div>
         ) : (
-          <div className="flex h-full w-full items-center justify-center p-4 text-sm text-gray-400">
+          <div className="flex h-full w-full items-center justify-center p-3 sm:p-4 text-sm text-gray-400">
             Sin imagen
           </div>
         )}
-
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 px-4 pb-4 pt-4">
-        <Link href={`/productos/${product.slug}`} className="block">
-          <h3 className="line-clamp-1 text-xs font-semibold text-slate-700 sm:text-sm">
-            {product.title}
-          </h3>
-        </Link>
+      <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-4">
+        <h3 className="line-clamp-1 text-xs font-semibold text-slate-700 sm:text-sm">
+          {product.title}
+        </h3>
 
         <div className="mt-1 flex items-center justify-between">
           <span className="text-xs font-normal text-gray-400">
@@ -134,10 +137,10 @@ export default function ProductCard({
           type="button"
           aria-label="Añadir al carrito"
           onClick={() => onAddToCart?.(product)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+          className="relative z-20 mt-2 sm:mt-3 flex w-full items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-red-600 px-2 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
         >
           <svg
-            className="h-5 w-5"
+            className="h-4 w-4 sm:h-5 sm:w-5 shrink-0"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -150,7 +153,7 @@ export default function ProductCard({
               d="M3 3h2l.9 4.5M7 13h10l2.2-6.5H5.9M7 13L5.9 7.5M7 13l-1.2 5h12.4M10 21a1 1 0 100-2 1 1 0 000 2zm7 0a1 1 0 100-2 1 1 0 000 2z"
             />
           </svg>
-          Agregar al carrito
+          <span className="leading-none">Agregar al carrito</span>
         </button>
       </div>
     </article>

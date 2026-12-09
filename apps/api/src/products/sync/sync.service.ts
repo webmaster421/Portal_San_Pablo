@@ -1,11 +1,12 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from "@nestjs/common";
+﻿import { Injectable, NotFoundException, ConflictException, Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { Prisma } from "@prisma/client";
 
 /**
  * Entrada de sincronización enviada desde Payload CMS.
- * Todos los campos son opcionales excepto payloadId, title, slug, isbn, price.
- * author es opcional y puede ser null.
+ * Campos editoriales/identidad obligatorios para el flujo actual.
+ * Campos comerciales SAP se aceptan por compatibilidad pero NO se persisten
+ * (ownership SAP). Solo se aplican defaults provisionales en creación.
  */
 export interface SyncProductInput {
   payloadId: number;
@@ -13,7 +14,7 @@ export interface SyncProductInput {
   slug: string;
   isbn: string;
   author?: string | null;
-  price: number;
+  price?: number;
   imageUrl?: string | null;
   categoryName?: string | null;
   categoryPayloadId?: number | null;
@@ -34,6 +35,14 @@ export interface SyncProductInput {
   visible?: boolean;
   inventory?: number;
 }
+
+const SAP_COMMERCIAL_CREATE_DEFAULTS = {
+  price: 0,
+  inventory: 0,
+  appliesTax: false,
+  taxValue: null as number | null,
+  weight: null as number | null,
+} as const;
 
 /**
  * Servicio de sincronización unidireccional Payload → NestJS.
@@ -94,7 +103,7 @@ export class SyncService {
           const missing = uniquePayloadIds.filter((payloadId) => !foundByPayloadId.has(payloadId));
           if (missing.length > 0) {
             this.logger.warn(
-              `Subcategorías no encontradas en PostgreSQL para producto payloadId=${data.payloadId}: [${missing.join(', ')}]. Se sincronizarán las asignaciones disponibles.`,
+              `Subcategorías no encontradas en PostgreSQL para producto payloadId=${data.payloadId}: [${missing.join(", ")}]. Se sincronizarán las asignaciones disponibles.`,
             );
           }
         }
@@ -152,66 +161,126 @@ export class SyncService {
       }
       const tagConnect = tagIds.map((id) => ({ id }));
 
-      const result = await this.prisma.product.upsert({
+      // Ownership Fase 1: campos comerciales SAP no se persisten desde Payload.
+      // Se aceptan por compatibilidad en el contrato, pero se ignoran.
+      const sapCommercialFieldsReceived = [
+        data.price,
+        data.inventory,
+        data.appliesTax,
+        data.taxValue,
+        data.weight,
+      ].some((v) => v !== undefined);
+      if (sapCommercialFieldsReceived) {
+        this.logger.warn(
+          `Payload envió campos comerciales SAP para payloadId=${data.payloadId}; se ignorarán por política de ownership (Fase 1).`,
+        );
+      }
+
+      // Construcción explícita: updateData NUNCA contiene campos comerciales SAP.
+      // Datos editoriales (Payload owner) + campos pendientes sin cambio (width/height/appliesShipping).
+      const updateData: Prisma.ProductUncheckedUpdateInput = {
+        title: data.title,
+        slug: data.slug,
+        isbn: data.isbn,
+        author: data.author ?? null,
+        imageUrl: data.imageUrl ?? null,
+        categoryName: data.categoryName ?? null,
+        categoryId,
+        width: data.width ?? null,
+        height: data.height ?? null,
+        description:
+          data.description === null
+            ? Prisma.DbNull
+            : data.description ?? Prisma.DbNull,
+        status: data.status ?? "draft",
+        appliesShipping: data.appliesShipping ?? false,
+        pages: data.pages ?? null,
+        keywords: data.keywords ?? [],
+        tags: { set: tagConnect } as any,
+        isNew: data.isNew ?? false,
+        visible: data.visible ?? true,
+        subcategories: { set: subcategoryConnect },
+      };
+
+      // createData incluye defaults comerciales provisionales SOLO en creación.
+      const createData: Prisma.ProductUncheckedCreateInput = {
+        payloadId: data.payloadId,
+        title: data.title,
+        slug: data.slug,
+        isbn: data.isbn,
+        author: data.author ?? null,
+        ...SAP_COMMERCIAL_CREATE_DEFAULTS,
+        imageUrl: data.imageUrl ?? null,
+        categoryName: data.categoryName ?? null,
+        categoryId,
+        width: data.width ?? null,
+        height: data.height ?? null,
+        description:
+          data.description === null
+            ? Prisma.DbNull
+            : data.description ?? Prisma.DbNull,
+        status: data.status ?? "draft",
+        appliesShipping: data.appliesShipping ?? false,
+        pages: data.pages ?? null,
+        keywords: data.keywords ?? [],
+        tags: { connect: tagConnect } as any,
+        isNew: data.isNew ?? false,
+        visible: data.visible ?? true,
+        subcategories: { connect: subcategoryConnect },
+      };
+
+      // Defensa explícita: garantizar que updateData no contenga campos SAP.
+      // (protege contra regresiones futuras al editar este método)
+      delete (updateData as Record<string, unknown>).price;
+      delete (updateData as Record<string, unknown>).inventory;
+      delete (updateData as Record<string, unknown>).appliesTax;
+      delete (updateData as Record<string, unknown>).taxValue;
+      delete (updateData as Record<string, unknown>).weight;
+
+      const upsertArgs = {
         where: { payloadId: data.payloadId },
-        update: {
-          title: data.title,
-          slug: data.slug,
-          isbn: data.isbn,
-          author: data.author ?? null,
-          price: data.price,
-          imageUrl: data.imageUrl ?? null,
-          categoryName: data.categoryName ?? null,
-          categoryId,
-          weight: data.weight ?? null,
-          width: data.width ?? null,
-          height: data.height ?? null,
-          description:
-            data.description === null
-              ? Prisma.DbNull
-              : data.description ?? Prisma.DbNull,
-          status: data.status ?? "draft",
-          appliesTax: data.appliesTax ?? false,
-          taxValue: data.taxValue ?? null,
-          appliesShipping: data.appliesShipping ?? false,
-          pages: data.pages ?? null,
-          keywords: data.keywords ?? [],
-          tags: { set: tagConnect } as any,
-          isNew: data.isNew ?? false,
-          visible: data.visible ?? true,
-          inventory: data.inventory ?? 0,
-          subcategories: { set: subcategoryConnect },
-        },
-        create: {
-          payloadId: data.payloadId,
-          title: data.title,
-          slug: data.slug,
-          isbn: data.isbn,
-          author: data.author ?? null,
-          price: data.price,
-          imageUrl: data.imageUrl ?? null,
-          categoryName: data.categoryName ?? null,
-          categoryId,
-          weight: data.weight ?? null,
-          width: data.width ?? null,
-          height: data.height ?? null,
-          description:
-            data.description === null
-              ? Prisma.DbNull
-              : data.description ?? Prisma.DbNull,
-          status: data.status ?? "draft",
-          appliesTax: data.appliesTax ?? false,
-          taxValue: data.taxValue ?? null,
-          appliesShipping: data.appliesShipping ?? false,
-          pages: data.pages ?? null,
-          keywords: data.keywords ?? [],
-          tags: { connect: tagConnect } as any,
-          isNew: data.isNew ?? false,
-          visible: data.visible ?? true,
-          inventory: data.inventory ?? 0,
-          subcategories: { connect: subcategoryConnect },
-        },
-      });
+        update: updateData,
+        create: createData,
+      };
+
+      let result: Awaited<ReturnType<typeof this.prisma.product.upsert>> | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await this.prisma.product.upsert(upsertArgs);
+          break;
+        } catch (error) {
+          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+            const rawTarget = (error.meta as { target?: unknown } | undefined)?.target;
+            const target = Array.isArray(rawTarget)
+              ? rawTarget.map(String)
+              : typeof rawTarget === "string"
+                ? [rawTarget]
+                : [];
+
+            // Carrera de creación concurrente: solo reintentar una vez cuando el conflicto es por payloadId.
+            if (target.includes("payloadId") && attempt === 0) {
+              this.logger.warn(
+                `Conflicto P2002 por payloadId en upsert concurrente (payloadId=${data.payloadId}); reintentando una vez.`,
+              );
+              continue;
+            }
+
+            this.logger.warn(
+              `Conflicto de unicidad sincronizando payloadId=${data.payloadId}: ${target.join(", ")}`,
+            );
+            throw new ConflictException(
+              `Conflicto de datos al sincronizar producto payloadId ${data.payloadId}: campo único duplicado (${target.join(", ")}).`,
+            );
+          }
+          throw error;
+        }
+      }
+
+      if (!result) {
+        throw new ConflictException(
+          `No se pudo sincronizar producto payloadId ${data.payloadId} tras reintento controlado.`,
+        );
+      }
 
       this.logger.log(
         `Producto sincronizado: payloadId=${data.payloadId}, id=${result.id}`,
@@ -219,16 +288,8 @@ export class SyncService {
 
       return result;
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === "P2002") {
-          const target = (error.meta?.target as string[]) ?? [];
-          this.logger.warn(
-            `Conflicto de unicidad sincronizando payloadId=${data.payloadId}: ${target.join(", ")}`,
-          );
-          throw new ConflictException(
-            `Conflicto de datos al sincronizar producto payloadId ${data.payloadId}: campo único duplicado (${target.join(", ")}).`,
-          );
-        }
+      if (error instanceof ConflictException || error instanceof NotFoundException) {
+        throw error;
       }
       this.logger.error(`Error sincronizando payloadId=${data.payloadId}`, error);
       throw error;

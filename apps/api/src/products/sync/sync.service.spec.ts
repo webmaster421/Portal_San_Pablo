@@ -1,4 +1,6 @@
-﻿import { SyncService } from "./sync.service";
+﻿import { ConflictException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { SyncService } from "./sync.service";
 
 describe("SyncService", () => {
   let service: SyncService;
@@ -56,6 +58,237 @@ describe("SyncService", () => {
       await service.upsertProduct(payload);
       expect(prisma.product.upsert).toHaveBeenCalledTimes(2);
       expect(prisma.product.upsert.mock.calls[0][0].where).toEqual({ payloadId: 1 });
+    });
+  });
+
+  describe("ownership SAP vs Payload (Fase 1)", () => {
+    const basePayload = {
+      payloadId: 77,
+      title: "Titulo CMS",
+      slug: "titulo-cms",
+      isbn: "978-1-1111-1111-1",
+      author: "Autor CMS",
+      imageUrl: "https://img.test/p.png",
+      categoryName: "Cat",
+      categoryPayloadId: null,
+      subcategoryPayloadIds: [],
+      weight: 9.99,
+      width: 10,
+      height: 20,
+      description: { blocks: [] },
+      status: "published" as const,
+      appliesTax: true,
+      taxValue: 19,
+      appliesShipping: true,
+      pages: 321,
+      keywords: ["k1"],
+      tagPayloadIds: [],
+      isNew: true,
+      visible: true,
+      inventory: 555,
+      price: 12345,
+    };
+
+    it("A/C/D/B: update NO incluye campos SAP aunque Payload los envíe; create usa defaults provisionales", async () => {
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 77 });
+
+      await service.upsertProduct({ ...basePayload } as any);
+
+      expect(prisma.product.upsert).toHaveBeenCalledTimes(1);
+      const arg = prisma.product.upsert.mock.calls[0][0];
+
+      // Update: sin campos SAP
+      expect(arg.update).not.toHaveProperty("price");
+      expect(arg.update).not.toHaveProperty("inventory");
+      expect(arg.update).not.toHaveProperty("appliesTax");
+      expect(arg.update).not.toHaveProperty("taxValue");
+      expect(arg.update).not.toHaveProperty("weight");
+
+      // Create: defaults provisionales SAP (solo creación)
+      expect(arg.create.price).toBe(0);
+      expect(arg.create.inventory).toBe(0);
+      expect(arg.create.appliesTax).toBe(false);
+      expect(arg.create.taxValue).toBeNull();
+      expect(arg.create.weight).toBeNull();
+    });
+
+    it("B: update NO incluye inventory cuando falta o es 0", async () => {
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 77 });
+
+      await service.upsertProduct({ ...basePayload, inventory: undefined } as any);
+      const argMissing = prisma.product.upsert.mock.calls[0][0];
+      expect(argMissing.update).not.toHaveProperty("inventory");
+      expect(argMissing.create.inventory).toBe(0);
+
+      jest.clearAllMocks();
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 77 });
+      await service.upsertProduct({ ...basePayload, inventory: 0 } as any);
+      const argZero = prisma.product.upsert.mock.calls[0][0];
+      expect(argZero.update).not.toHaveProperty("inventory");
+      expect(argZero.create.inventory).toBe(0);
+    });
+
+    it("E: campos editoriales Payload siguen actualizándose", async () => {
+      prisma.category.findUnique.mockResolvedValue({ id: 5 });
+      prisma.subcategory.findMany.mockResolvedValue([{ id: 8, payloadId: 80 }]);
+      prisma.tag.findMany.mockResolvedValue([{ id: 9, payloadId: 90 }]);
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 77 });
+
+      await service.upsertProduct({
+        ...basePayload,
+        categoryPayloadId: 50,
+        subcategoryPayloadIds: [80],
+        tagPayloadIds: [90],
+      } as any);
+
+      const arg = prisma.product.upsert.mock.calls[0][0];
+      expect(arg.update).toMatchObject({
+        title: "Titulo CMS",
+        slug: "titulo-cms",
+        isbn: "978-1-1111-1111-1",
+        author: "Autor CMS",
+        imageUrl: "https://img.test/p.png",
+        categoryName: "Cat",
+        categoryId: 5,
+        description: { blocks: [] },
+        status: "published",
+        appliesShipping: true,
+        pages: 321,
+        keywords: ["k1"],
+        isNew: true,
+        visible: true,
+        width: 10,
+        height: 20,
+      });
+      expect(arg.update.subcategories).toEqual({ set: [{ id: 8 }] });
+      expect(arg.update.tags).toEqual({ set: [{ id: 9 }] });
+    });
+
+    it("F: creación conserva comportamiento compatible (payloadId + editoriales) y defaults SAP", async () => {
+      prisma.product.upsert.mockResolvedValue({ id: 10, payloadId: 77 });
+
+      await service.upsertProduct({
+        payloadId: 77,
+        title: "Nuevo",
+        slug: "nuevo",
+        isbn: "ISBN-NUEVO",
+        // sin price/inventory/tax/weight
+      } as any);
+
+      const arg = prisma.product.upsert.mock.calls[0][0];
+      expect(arg.where).toEqual({ payloadId: 77 });
+      expect(arg.create).toMatchObject({
+        payloadId: 77,
+        title: "Nuevo",
+        slug: "nuevo",
+        isbn: "ISBN-NUEVO",
+        price: 0,
+        inventory: 0,
+        appliesTax: false,
+        taxValue: null,
+        weight: null,
+      });
+      expect(arg.update).not.toHaveProperty("price");
+      expect(arg.update).not.toHaveProperty("inventory");
+    });
+
+    it("G: sincronizaciones repetidas no alteran campos comerciales", async () => {
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 77 });
+      const p1 = { ...basePayload, price: 100, inventory: 1, appliesTax: false, taxValue: null, weight: 1 };
+      const p2 = { ...basePayload, price: 999, inventory: 999, appliesTax: true, taxValue: 99, weight: 99, title: "T2" };
+
+      await service.upsertProduct(p1 as any);
+      await service.upsertProduct(p2 as any);
+
+      expect(prisma.product.upsert).toHaveBeenCalledTimes(2);
+      for (const call of prisma.product.upsert.mock.calls) {
+        const arg = call[0];
+        expect(arg.where).toEqual({ payloadId: 77 });
+        expect(arg.update).not.toHaveProperty("price");
+        expect(arg.update).not.toHaveProperty("inventory");
+        expect(arg.update).not.toHaveProperty("appliesTax");
+        expect(arg.update).not.toHaveProperty("taxValue");
+        expect(arg.update).not.toHaveProperty("weight");
+        expect(arg.create.price).toBe(0);
+        expect(arg.create.inventory).toBe(0);
+        expect(arg.create.appliesTax).toBe(false);
+        expect(arg.create.taxValue).toBeNull();
+        expect(arg.create.weight).toBeNull();
+      }
+    });
+  });
+
+  describe("concurrencia upsert (P2002)", () => {
+    const basePayload = {
+      payloadId: 500,
+      title: "Titulo",
+      slug: "titulo",
+      isbn: "ISBN-500",
+      price: 999,
+      inventory: 50,
+      appliesTax: true,
+      taxValue: 19,
+      weight: 2,
+      status: "published" as const,
+    };
+
+    const p2002 = (target: string[]) =>
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "6.19.3",
+        meta: { target },
+      } as any);
+
+    it("A: P2002 por payloadId reintenta una sola vez con mismos args y sin campos SAP en update", async () => {
+      prisma.product.upsert
+        .mockRejectedValueOnce(p2002(["payloadId"]))
+        .mockResolvedValueOnce({ id: 1, payloadId: 500 });
+
+      const result = await service.upsertProduct(basePayload as any);
+
+      expect(result).toEqual({ id: 1, payloadId: 500 });
+      expect(prisma.product.upsert).toHaveBeenCalledTimes(2);
+
+      const firstArgs = prisma.product.upsert.mock.calls[0][0];
+      const secondArgs = prisma.product.upsert.mock.calls[1][0];
+      expect(secondArgs).toEqual(firstArgs);
+
+      for (const args of [firstArgs, secondArgs]) {
+        expect(args.where).toEqual({ payloadId: 500 });
+        expect(args.update).not.toHaveProperty("price");
+        expect(args.update).not.toHaveProperty("inventory");
+        expect(args.update).not.toHaveProperty("appliesTax");
+        expect(args.update).not.toHaveProperty("taxValue");
+        expect(args.update).not.toHaveProperty("weight");
+        expect(args.create.price).toBe(0);
+        expect(args.create.inventory).toBe(0);
+        expect(args.create.appliesTax).toBe(false);
+        expect(args.create.taxValue).toBeNull();
+        expect(args.create.weight).toBeNull();
+      }
+    });
+
+    it("B: P2002 por slug NO reintenta y conserva ConflictException", async () => {
+      prisma.product.upsert.mockRejectedValueOnce(p2002(["slug"]));
+
+      await expect(service.upsertProduct(basePayload as any)).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.product.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it("C: P2002 por otro target NO reintenta indiscriminadamente", async () => {
+      prisma.product.upsert.mockRejectedValueOnce(p2002(["isbn"]));
+
+      await expect(service.upsertProduct(basePayload as any)).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.product.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it("D: si el segundo intento falla, no hace tercer intento y propaga error controlado", async () => {
+      prisma.product.upsert
+        .mockRejectedValueOnce(p2002(["payloadId"]))
+        .mockRejectedValueOnce(p2002(["payloadId"]));
+
+      await expect(service.upsertProduct(basePayload as any)).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.product.upsert).toHaveBeenCalledTimes(2);
     });
   });
 

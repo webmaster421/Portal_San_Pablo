@@ -1,4 +1,4 @@
-import {
+﻿import {
   Controller,
   Post,
   Patch,
@@ -42,9 +42,9 @@ export class SyncController {
         "title, slug e isbn son campos obligatorios",
       );
     }
-    if (!Number.isFinite(data.price)) {
-      throw new BadRequestException("price debe ser un número válido");
-    }
+    // Ownership SAP (Fase 1): price NO es obligatorio. Si viene, se acepta por
+    // compatibilidad pero el servicio lo ignora para persistencia.
+    // No se valida ni se persiste data.price/data.inventory/data.appliesTax/data.taxValue/data.weight.
 
     const result = await this.syncService.upsertProduct(data);
 

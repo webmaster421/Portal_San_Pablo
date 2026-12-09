@@ -107,14 +107,28 @@ export default function RecommendedProductsCarousel({
         </div>
       )}
 
+      {/* Mobile: 2 columnas bien distribuidas */}
+      <div className="grid grid-cols-2 gap-3 sm:hidden">
+        {recommended.map((product, index) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            categoryName={categoryName ?? product.categoryName}
+            imageSrc={resolveImageUrl(product.imageUrl, cmsBaseUrl)}
+            index={index}
+          />
+        ))}
+      </div>
+
+      {/* Tablet/Desktop: carrusel horizontal */}
       <div
         ref={scrollerRef}
-        className="flex gap-4 sm:gap-6 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="hidden sm:flex gap-4 sm:gap-6 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {recommended.map((product, index) => (
           <div
             key={product.id}
-            className="snap-start shrink-0 w-[72%] min-[420px]:w-[55%] sm:w-[calc(50%-12px)] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] xl:w-[calc(20%-19.2px)]"
+            className="snap-start shrink-0 sm:w-[calc(50%-12px)] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] xl:w-[calc(20%-19.2px)]"
           >
             <ProductCard
               product={product}

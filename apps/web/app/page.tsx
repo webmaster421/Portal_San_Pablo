@@ -33,7 +33,7 @@ interface UserAvatarProps {
 
 export default function DashboardPage() {
   const navItems: NavigationItem[] = [
-    { name: "Inicio", icon: <IconInbox />, active: false },
+    { name: "Inicio", icon: <IconInbox />, active: true },
     { name: "Autores", icon: <IconLesson />, active: false },
     { name: "Novedades", icon: <IconTask />, active: false },
     { name: "Promociones", icon: <IconGroup />, active: false },

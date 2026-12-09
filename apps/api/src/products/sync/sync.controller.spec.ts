@@ -1,7 +1,57 @@
 ﻿import { BadRequestException, UnauthorizedException } from "@nestjs/common";
-import * as crypto from "crypto";
 import { HmacAuthGuard } from "./hmac-auth.guard";
 import { SyncController } from "./sync.controller";
+
+describe("SyncController - sync products", () => {
+  let controller: SyncController;
+  let syncService: any;
+
+  beforeEach(() => {
+    syncService = {
+      upsertProduct: jest.fn(),
+      reconcileProducts: jest.fn(),
+      deactivateProduct: jest.fn(),
+    };
+    controller = new SyncController(syncService);
+  });
+
+  it("acepta payload sin price (compatibilidad/ownership SAP) y mantiene respuesta", async () => {
+    syncService.upsertProduct.mockResolvedValue({ id: 123 });
+
+    const res = await controller.syncProduct({
+      payloadId: 10,
+      title: "Titulo",
+      slug: "titulo",
+      isbn: "ISBN-1",
+      // price omitido intencionalmente
+      inventory: 999, // ignorado por servicio; controller no debe rechazar
+    } as any);
+
+    expect(syncService.upsertProduct).toHaveBeenCalledTimes(1);
+    expect(res).toMatchObject({
+      synced: true,
+      payloadId: 10,
+      productId: 123,
+      action: "upserted",
+    });
+    expect(typeof res.timestamp).toBe("string");
+  });
+
+  it("sigue exigiendo payloadId, title, slug e isbn", async () => {
+    await expect(controller.syncProduct({ title: "T", slug: "s", isbn: "i" } as any)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(
+      controller.syncProduct({ payloadId: 1, slug: "s", isbn: "i" } as any),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.syncProduct({ payloadId: 1, title: "T", isbn: "i" } as any),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.syncProduct({ payloadId: 1, title: "T", slug: "s" } as any),
+    ).rejects.toThrow(BadRequestException);
+  });
+});
 
 describe("SyncController - reconcile protections", () => {
   let controller: SyncController;
