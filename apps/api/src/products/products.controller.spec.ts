@@ -143,6 +143,12 @@ describe("ProductService - filtrado público y soft delete", () => {
     expect(prisma.product.findMany).toHaveBeenCalledWith({
       where: { status: "published", visible: true },
       orderBy: { createdAt: "desc" },
+      include: {
+        tags: {
+          where: { active: true },
+          select: { id: true, name: true, slug: true },
+        },
+      },
     });
   });
 
@@ -152,6 +158,12 @@ describe("ProductService - filtrado público y soft delete", () => {
     await expect(service.findOne(1)).resolves.toEqual(product);
     expect(prisma.product.findFirst).toHaveBeenCalledWith({
       where: { id: 1, status: "published", visible: true },
+      include: {
+        tags: {
+          where: { active: true },
+          select: { id: true, name: true, slug: true },
+        },
+      },
     });
   });
 
@@ -165,6 +177,12 @@ describe("ProductService - filtrado público y soft delete", () => {
     await expect(service.findBySlug("borrador")).resolves.toBeNull();
     expect(prisma.product.findFirst).toHaveBeenCalledWith({
       where: { slug: "borrador", status: "published", visible: true },
+      include: {
+        tags: {
+          where: { active: true },
+          select: { id: true, name: true, slug: true },
+        },
+      },
     });
   });
 

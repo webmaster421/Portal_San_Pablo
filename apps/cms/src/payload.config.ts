@@ -57,11 +57,12 @@ export default buildConfig({
     client: {
       url: process.env.DATABASE_URL || "file:./payload.db",
     },
-    // Disable automatic Drizzle schema push on startup.
+    // Disable automatic Drizzle schema push on startup by default.
     // The existing SQLite schema is already present (including subcategories and
     // payload_locked_documents_rels indexes), so pushing can conflict with
     // existing indexes during concurrent dev initialization.
-    push: false,
+    // Set PAYLOAD_DB_PUSH=true temporarily when a new field requires schema sync.
+    push: process.env.PAYLOAD_DB_PUSH === "true",
   }),
   plugins: [],
 });

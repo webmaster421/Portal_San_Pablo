@@ -222,10 +222,6 @@ export interface Subcategory {
    * Orden de visualización. Menor valor aparece primero.
    */
   order?: number | null;
-  /**
-   * Categoría principal a la que pertenece esta subcategoría.
-   */
-  category: number | Category;
   updatedAt: string;
   createdAt: string;
 }
@@ -240,7 +236,19 @@ export interface Product {
    * Identificador utilizado en la URL del producto.
    */
   slug: string;
+  /**
+   * Imagen principal. Se mostrará primero en la tienda.
+   */
   image?: (number | null) | Media;
+  /**
+   * Agrega, elimina o reordena imágenes adicionales. La imagen principal se define en el campo anterior y no debe repetirse aquí.
+   */
+  galleryImages?:
+    | {
+        image: number | Media;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Introduce el ISBN del libro.
    */
@@ -531,7 +539,6 @@ export interface SubcategoriesSelect<T extends boolean = true> {
   published?: T;
   showOnHome?: T;
   order?: T;
-  category?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -562,6 +569,12 @@ export interface ProductsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   image?: T;
+  galleryImages?:
+    | T
+    | {
+        image?: T;
+        id?: T;
+      };
   isbn?: T;
   author?: T;
   price?: T;

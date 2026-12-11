@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import { HmacAuthGuard } from "../products/sync/hmac-auth.guard";
 import { CategoryService } from "./categories.service";
-import type { SyncCategoryInput } from "./dto/sync-category.dto";
+import { SyncCategoryInput } from "./dto/sync-category.dto";
 
 /**
  * Controlador de sincronización de categorías Payload → NestJS.

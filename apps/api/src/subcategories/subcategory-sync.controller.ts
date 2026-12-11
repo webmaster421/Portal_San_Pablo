@@ -8,7 +8,7 @@
   UseGuards,
 } from "@nestjs/common";
 import { HmacAuthGuard } from "../products/sync/hmac-auth.guard";
-import type { SyncSubcategoryInput } from "./dto/sync-subcategory.dto";
+import { SyncSubcategoryInput } from "./dto/sync-subcategory.dto";
 import { SubcategoriesService } from "./subcategories.service";
 
 @Controller("sync")

@@ -426,14 +426,7 @@ export default function CatalogWithFilters({
         <section className="min-w-0 flex-1">
           <div className="mb-6 hidden lg:flex lg:items-center lg:justify-between lg:gap-4">
             <h2 className="text-lg font-semibold text-gray-900">Productos ({total})</h2>
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Buscar por nombre o ISBN"
-              aria-label="Buscar productos por nombre o ISBN"
-              className="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
-            />
+            
           </div>
 
           {products.length === 0 ? (

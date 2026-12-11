@@ -86,6 +86,37 @@ export const Categories: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeDelete: [
+      async ({ req, id }) => {
+        const [products, subcategories] = await Promise.all([
+          req.payload.find({
+            collection: "products",
+            where: { category: { equals: id } },
+            limit: 1,
+            depth: 0,
+            req,
+            overrideAccess: true,
+          }),
+          req.payload.find({
+            collection: "subcategories",
+            where: { category: { equals: id } },
+            limit: 1,
+            depth: 0,
+            req,
+            overrideAccess: true,
+          }),
+        ]);
+
+        if (products.totalDocs > 0 || subcategories.totalDocs > 0) {
+          const reasons: string[] = [];
+          if (products.totalDocs > 0) reasons.push(`${products.totalDocs} producto(s) asociado(s)`);
+          if (subcategories.totalDocs > 0) reasons.push(`${subcategories.totalDocs} subcategoría(s) asociada(s)`);
+          throw new Error(
+            `No se puede eliminar la categoría porque tiene ${reasons.join(" y ")}. Reasigna o elimina esas relaciones primero.`,
+          );
+        }
+      },
+    ],
     // Sincronización unidireccional Payload → NestJS tras crear o actualizar.
     // Los errores se capturan y registran con contexto sin fallar la operación en el CMS.
     afterChange: [

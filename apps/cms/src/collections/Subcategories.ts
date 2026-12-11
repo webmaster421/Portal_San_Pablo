@@ -1,14 +1,23 @@
-import type { CollectionConfig } from "payload";
+﻿import type { CollectionConfig } from "payload";
 import {
   syncSubcategoryToNestJS,
   deactivateSubcategoryInNestJS,
 } from "../sync/nestjs-sync";
 
+const slugify = (value: string): string =>
+  value
+    .toLowerCase()
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 export const Subcategories: CollectionConfig = {
   slug: "subcategories",
   admin: {
     useAsTitle: "name",
-    defaultColumns: ["name", "slug", "category", "published", "showOnHome", "order"],
+    defaultColumns: ["name", "slug", "published", "showOnHome", "order"],
   },
   access: {
     read: () => true,
@@ -75,40 +84,23 @@ export const Subcategories: CollectionConfig = {
         description: "Orden de visualización. Menor valor aparece primero.",
       },
     },
-    {
-      name: "category",
-      type: "relationship",
-      relationTo: "categories",
-      hasMany: false,
-      required: true,
-      label: "Categoría principal",
-      admin: {
-        description: "Categoría principal a la que pertenece esta subcategoría.",
-      },
-    },
   ],
   hooks: {
+    beforeChange: [
+      async ({ data, operation }) => {
+        if (operation === "create") {
+          const slug = data?.slug;
+          if (!slug) {
+            data.slug = slugify(data?.name ?? "");
+          }
+        }
+        return data;
+      },
+    ],
     afterChange: [
       async ({ operation, doc }) => {
         if (operation === "create" || operation === "update") {
           try {
-            const category = doc?.category;
-            const categoryPayloadId =
-              typeof category === "number"
-                ? category
-                : typeof category === "object" && category !== null && "id" in category
-                  ? (category as { id?: number | string | null }).id ?? null
-                  : null;
-
-            const normalizedCategoryPayloadId =
-              typeof categoryPayloadId === "number"
-                ? categoryPayloadId
-                : typeof categoryPayloadId === "string" &&
-                    categoryPayloadId.trim() !== "" &&
-                    !Number.isNaN(Number(categoryPayloadId))
-                  ? Number(categoryPayloadId)
-                  : null;
-
             await syncSubcategoryToNestJS({
               payloadId: doc?.id,
               name: doc?.name,
@@ -117,11 +109,10 @@ export const Subcategories: CollectionConfig = {
               published: doc?.published ?? true,
               showOnHome: doc?.showOnHome ?? false,
               order: doc?.order ?? 0,
-              categoryPayloadId: normalizedCategoryPayloadId,
             });
           } catch (error) {
             console.error(
-              `[Payload→NestJS] Error en afterChange de subcategorías (${operation}, subcategoryId=${doc?.id}):`,
+              `[Payload->NestJS] Error en afterChange de subcategorias (${operation}, subcategoryId=${doc?.id}):`,
               error instanceof Error ? error.message : String(error),
             );
           }
@@ -134,7 +125,7 @@ export const Subcategories: CollectionConfig = {
           await deactivateSubcategoryInNestJS(Number(doc.id));
         } catch (error) {
           console.error(
-            `[Payload→NestJS] Error en afterDelete de subcategoría id=${doc?.id}:`,
+            `[Payload->NestJS] Error en afterDelete de subcategoria id=${doc?.id}:`,
             error instanceof Error ? error.message : String(error),
           );
         }

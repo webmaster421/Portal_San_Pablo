@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @layer base {
-  body {
-    @apply antialiased bg-gray-50 text-gray-900;
+  html {
+    @apply overflow-x-hidden;
   }
-  html, body, #__next {
-    @apply h-full overflow-x-hidden;
+  body {
+    @apply min-h-screen overflow-x-hidden antialiased bg-gray-50 text-gray-900;
   }
 }
 

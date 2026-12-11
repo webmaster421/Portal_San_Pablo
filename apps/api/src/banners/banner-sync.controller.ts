@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import { HmacAuthGuard } from "../products/sync/hmac-auth.guard";
 import { BannersService } from "./banners.service";
-import type { SyncBannerInput } from "./dto/sync-banner.dto";
+import { SyncBannerInput } from "./dto/sync-banner.dto";
 
 /**
  * Controlador de sincronización de banners Payload → NestJS.

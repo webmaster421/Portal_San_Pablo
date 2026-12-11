@@ -116,6 +116,25 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
         ? (image as { url?: string | null }).url ?? null
         : null;
 
+  const rawGalleryImages = Array.isArray(data.galleryImages) ? data.galleryImages : [];
+  const galleryImageUrls = Array.from(
+    new Set(
+      rawGalleryImages
+        .map((item: unknown) => {
+          if (!item || typeof item !== "object") return null;
+          const imageField = (item as { image?: unknown }).image;
+          if (typeof imageField === "string") return imageField;
+          if (typeof imageField === "object" && imageField !== null && "url" in imageField) {
+            const url = (imageField as { url?: unknown }).url;
+            return typeof url === "string" ? url : null;
+          }
+          return null;
+        })
+        .filter((url): url is string => typeof url === "string" && url.trim().length > 0)
+        .map((url) => url.trim()),
+    ),
+  ).filter((url) => url !== (typeof imageUrl === "string" ? imageUrl.trim() : imageUrl));
+
   const categoryName =
     typeof category === "object" && category !== null && "name" in category
       ? (category as { name?: string | null }).name ?? null
@@ -192,6 +211,7 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
     author,
     price: data.price,
     imageUrl,
+    galleryImageUrls,
     categoryName,
     categoryPayloadId: normalizedCategoryPayloadId,
     subcategoryPayloadIds,

@@ -223,7 +223,14 @@ export class ProductService {
     query: FindByCategoryQuery = {},
   ): Promise<PaginatedCategoryProducts> {
     const subcategory = await this.prisma.subcategory.findFirst({
-      where: { id: subcategoryId, published: true, category: { active: true } },
+      where: {
+        id: subcategoryId,
+        published: true,
+        OR: [
+          { categoryId: null },
+          { category: { is: { active: true } } },
+        ],
+      },
       select: { id: true },
     });
 

@@ -44,6 +44,7 @@ model Product {
   author          String?
   price           Int
   imageUrl        String?
+  galleryImageUrls String[]      @default([])
   categoryName    String?
   categoryId      Int?
   category        Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -80,8 +81,8 @@ model Subcategory {
   published   Boolean   @default(true)
   showOnHome  Boolean   @default(false)
   order       Int       @default(0)
-  categoryId  Int
-  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categoryId  Int?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   products    Product[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

@@ -7,7 +7,7 @@ export interface Subcategory {
   published: boolean;
   showOnHome: boolean;
   order: number;
-  categoryId: number;
+  categoryId: number | null;
   category?: {
     id: number;
     name: string;

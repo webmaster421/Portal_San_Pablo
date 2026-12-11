@@ -1,4 +1,4 @@
-﻿import { Injectable, BadRequestException, ConflictException, Logger, NotFoundException } from "@nestjs/common";
+import { Injectable, BadRequestException, ConflictException, Logger, NotFoundException } from "@nestjs/common";
 import { Prisma, Subcategory } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { SyncSubcategoryInput } from "./dto/sync-subcategory.dto";
@@ -10,30 +10,28 @@ export class SubcategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async upsertSubcategory(data: SyncSubcategoryInput): Promise<Subcategory> {
+    const categoryPayloadIdProvided = data.categoryPayloadId !== undefined;
     let categoryId: number | null = null;
 
-    if (data.categoryPayloadId !== undefined && data.categoryPayloadId !== null) {
+    if (categoryPayloadIdProvided && data.categoryPayloadId !== null) {
       const category = await this.prisma.category.findUnique({
         where: { payloadId: data.categoryPayloadId },
         select: { id: true },
       });
 
-      if (category) {
-        categoryId = category.id;
-      } else {
-        this.logger.warn(
-          `Categoría principal con payloadId=${data.categoryPayloadId} no encontrada en PostgreSQL. Subcategoría payloadId=${data.payloadId} no puede sincronizarse sin categoría principal.`,
+      if (!category) {
+        throw new BadRequestException(
+          `No se pudo resolver la categoria principal para la subcategoria payloadId=${data.payloadId} (categoryPayloadId=${data.categoryPayloadId}).`,
         );
       }
-    }
 
-    if (categoryId === null) {
-      throw new BadRequestException(
-        `No se pudo resolver la categoría principal para la subcategoría payloadId=${data.payloadId}.`,
-      );
+      categoryId = category.id;
     }
 
     try {
+      const categoryUpdate = { categoryId };
+      const categoryCreate = { categoryId };
+
       const result = await this.prisma.subcategory.upsert({
         where: { payloadId: data.payloadId },
         update: {
@@ -43,7 +41,7 @@ export class SubcategoriesService {
           published: data.published ?? true,
           showOnHome: data.showOnHome ?? false,
           order: data.order ?? 0,
-          categoryId,
+          ...categoryUpdate,
         },
         create: {
           payloadId: data.payloadId,
@@ -53,12 +51,12 @@ export class SubcategoriesService {
           published: data.published ?? true,
           showOnHome: data.showOnHome ?? false,
           order: data.order ?? 0,
-          categoryId,
+          ...categoryCreate,
         },
       });
 
       this.logger.log(
-        `Subcategoría sincronizada: payloadId=${data.payloadId}, id=${result.id}`,
+        `Subcategoria sincronizada: payloadId=${data.payloadId}, id=${result.id}`,
       );
 
       return result;
@@ -66,14 +64,14 @@ export class SubcategoriesService {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = (error.meta?.target as string[]) ?? [];
         this.logger.warn(
-          `Conflicto de unicidad sincronizando subcategoría payloadId=${data.payloadId}: ${target.join(", ")}`,
+          `Conflicto de unicidad sincronizando subcategoria payloadId=${data.payloadId}: ${target.join(", ")}`,
         );
         throw new ConflictException(
-          `Conflicto de datos al sincronizar subcategoría payloadId ${data.payloadId}: campo único duplicado (${target.join(", ")}).`,
+          `Conflicto de datos al sincronizar subcategoria payloadId ${data.payloadId}: campo unico duplicado (${target.join(", ")}).`,
         );
       }
       this.logger.error(
-        `Error sincronizando subcategoría payloadId=${data.payloadId}`,
+        `Error sincronizando subcategoria payloadId=${data.payloadId}`,
         error as Error,
       );
       throw error;
@@ -89,14 +87,14 @@ export class SubcategoriesService {
 
       if (result.count > 0) {
         this.logger.log(
-          `Subcategoría desactivada: payloadId=${payloadId}, filas=${result.count}`,
+          `Subcategoria desactivada: payloadId=${payloadId}, filas=${result.count}`,
         );
       }
 
       return result.count > 0;
     } catch (error) {
       this.logger.error(
-        `Error desactivando subcategoría payloadId=${payloadId}`,
+        `Error desactivando subcategoria payloadId=${payloadId}`,
         error as Error,
       );
       throw error;
@@ -107,7 +105,10 @@ export class SubcategoriesService {
     return this.prisma.subcategory.findMany({
       where: {
         published: true,
-        category: { active: true },
+        OR: [
+          { categoryId: null },
+          { category: { is: { active: true } } },
+        ],
         ...(params?.categoryId ? { categoryId: params.categoryId } : {}),
         ...(params?.showOnHome !== undefined ? { showOnHome: params.showOnHome } : {}),
       },
@@ -122,7 +123,14 @@ export class SubcategoriesService {
 
   async findPublishedBySlug(slug: string) {
     const subcategory = await this.prisma.subcategory.findFirst({
-      where: { slug, published: true, category: { active: true } },
+      where: {
+        slug,
+        published: true,
+        OR: [
+          { categoryId: null },
+          { category: { is: { active: true } } },
+        ],
+      },
       include: {
         category: {
           select: { id: true, name: true, slug: true },
@@ -131,7 +139,7 @@ export class SubcategoriesService {
     });
 
     if (!subcategory) {
-      throw new NotFoundException(`Subcategoría con slug "${slug}" no encontrada`);
+      throw new NotFoundException(`Subcategoria con slug "${slug}" no encontrada`);
     }
 
     return subcategory;
@@ -150,7 +158,14 @@ export class SubcategoriesService {
 
   async findOnePublished(id: number) {
     const subcategory = await this.prisma.subcategory.findFirst({
-      where: { id, published: true, category: { active: true } },
+      where: {
+        id,
+        published: true,
+        OR: [
+          { categoryId: null },
+          { category: { is: { active: true } } },
+        ],
+      },
       include: {
         category: {
           select: { id: true, name: true, slug: true },
@@ -159,7 +174,7 @@ export class SubcategoriesService {
     });
 
     if (!subcategory) {
-      throw new NotFoundException(`Subcategoría con id ${id} no encontrada`);
+      throw new NotFoundException(`Subcategoria con id ${id} no encontrada`);
     }
 
     return subcategory;

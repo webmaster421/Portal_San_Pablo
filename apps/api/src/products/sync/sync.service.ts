@@ -16,6 +16,7 @@ export interface SyncProductInput {
   author?: string | null;
   price?: number;
   imageUrl?: string | null;
+  galleryImageUrls?: string[] | null;
   categoryName?: string | null;
   categoryPayloadId?: number | null;
   subcategoryPayloadIds?: number[] | null;
@@ -178,12 +179,25 @@ export class SyncService {
 
       // Construcción explícita: updateData NUNCA contiene campos comerciales SAP.
       // Datos editoriales (Payload owner) + campos pendientes sin cambio (width/height/appliesShipping).
+      const galleryImageUrlsProvided = data.galleryImageUrls !== undefined;
+      const normalizedGalleryImageUrls = Array.isArray(data.galleryImageUrls)
+        ? Array.from(
+            new Set(
+              data.galleryImageUrls
+                .filter((url): url is string => typeof url === "string")
+                .map((url) => url.trim())
+                .filter((url) => url.length > 0),
+            ),
+          )
+        : [];
+
       const updateData: Prisma.ProductUncheckedUpdateInput = {
         title: data.title,
         slug: data.slug,
         isbn: data.isbn,
         author: data.author ?? null,
         imageUrl: data.imageUrl ?? null,
+        ...(galleryImageUrlsProvided ? { galleryImageUrls: normalizedGalleryImageUrls } : {}),
         categoryName: data.categoryName ?? null,
         categoryId,
         width: data.width ?? null,
@@ -211,6 +225,7 @@ export class SyncService {
         author: data.author ?? null,
         ...SAP_COMMERCIAL_CREATE_DEFAULTS,
         imageUrl: data.imageUrl ?? null,
+        galleryImageUrls: normalizedGalleryImageUrls,
         categoryName: data.categoryName ?? null,
         categoryId,
         width: data.width ?? null,

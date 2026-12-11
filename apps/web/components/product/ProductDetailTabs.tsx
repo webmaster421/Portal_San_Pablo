@@ -2,35 +2,13 @@
 
 import { useState } from "react";
 import type { Product } from "@/types/product";
+import { extractProductDescription } from "@/lib/product-description";
 
 type TabKey = "description" | "details" | "author" | "reviews";
 
-function extractDescription(description: unknown): string | null {
-  if (typeof description === "string") {
-    const trimmed = description.trim();
-    return trimmed || null;
-  }
-  if (description && typeof description === "object") {
-    // Intento defensivo para estructuras comunes (rich text) sin asumir un formato único.
-    const maybeText = (description as { text?: unknown }).text;
-    if (typeof maybeText === "string" && maybeText.trim()) return maybeText.trim();
-    const maybeRoot = (description as { root?: unknown }).root;
-    if (maybeRoot && typeof maybeRoot === "object") {
-      try {
-        const raw = JSON.stringify(maybeRoot);
-        // Evita mostrar JSON crudo; si no podemos extraer texto, no inventamos contenido.
-        if (raw && raw !== "{}") return null;
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-}
-
 export default function ProductDetailTabs({ product }: { product: Product }) {
   const [active, setActive] = useState<TabKey>("description");
-  const description = extractDescription(product.description);
+  const description = extractProductDescription(product.description);
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: "description", label: "Descripción" },
@@ -86,9 +64,8 @@ export default function ProductDetailTabs({ product }: { product: Product }) {
                 ["ISBN", product.isbn],
                 ["Categoría", product.categoryName ?? "No disponible"],
                 ["Páginas", product.pages != null ? String(product.pages) : "No disponible"],
+                ["Dimensiones", product.width != null && product.height != null ? `${product.width} × ${product.height}` : product.width != null ? `Ancho: ${product.width}` : product.height != null ? `Alto: ${product.height}` : "No disponible"],
                 ["Idioma", "No disponible"],
-                ["Editorial", "No disponible"],
-                ["Encuadernación / formato", "No disponible"],
               ].map(([label, value]) => (
                 <div key={label} className="grid grid-cols-[140px_1fr] sm:grid-cols-[160px_1fr] gap-4 py-3 border-b border-gray-100">
                   <dt className="text-sm text-gray-500">{label}</dt>

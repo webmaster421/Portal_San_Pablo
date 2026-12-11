@@ -8,7 +8,7 @@
   UseGuards,
 } from "@nestjs/common";
 import { HmacAuthGuard } from "../products/sync/hmac-auth.guard";
-import type { SyncTagInput } from "./dto/sync-tag.dto";
+import { SyncTagInput } from "./dto/sync-tag.dto";
 import { TagsService } from "./tags.service";
 
 @Controller("sync")

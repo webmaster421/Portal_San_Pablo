@@ -48,20 +48,7 @@ function AnnouncementBar() {
   ];
   return (
     <div className="bg-[#1f1a17] text-[#f6f2ee]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-8">
-        <div className="hidden md:grid grid-cols-3 min-h-[36px] items-center text-[12px]">
-          {items.map((item, i) => (
-            <div key={item.label} className={`flex items-center gap-2 py-2 ${i === 0 ? "justify-start" : i === 1 ? "justify-center" : "justify-end"}`}>
-              <span className="text-[#d8cfc7]">{item.icon}</span>
-              <span>{item.label}</span>
-            </div>
-          ))}
-        </div>
-        <div className="md:hidden flex items-center justify-center gap-2 min-h-[36px] py-2 text-[12px] text-center">
-          <span className="text-[#d8cfc7]">{items[0].icon}</span>
-          <span>Envíos nacionales · Compra segura · Acompañamiento al cliente</span>
-        </div>
-      </div>
+      
     </div>
   );
 }
@@ -110,7 +97,7 @@ function StoreHeader() {
 
 function Footer() {
   return (
-    <footer className="bg-[#f7f5f2] border-t border-gray-200 mt-16">
+    <footer className="bg-[#f7f5f2] border-t border-gray-200 mt-16 pb-[calc(env(safe-area-inset-bottom)+92px)] lg:pb-0">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-8 py-12 sm:py-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
           <div className="lg:col-span-1">
@@ -186,6 +173,16 @@ export default async function ProductDetailPage({
     product.imageUrl as unknown as string | { url?: string | null } | null,
     cmsBaseUrl,
   );
+  const extraGalleryImages = Array.isArray(product.galleryImageUrls)
+    ? product.galleryImageUrls
+        .map((url) =>
+          resolveImageUrl(url as unknown as string | { url?: string | null } | null, cmsBaseUrl),
+        )
+        .filter((src): src is string => Boolean(src))
+    : [];
+  const galleryImages = Array.from(
+    new Set([imageSrc, ...extraGalleryImages].filter((src): src is string => Boolean(src))),
+  );
 
   const allProducts = await getProducts().catch(() => []);
   const related = allProducts
@@ -216,7 +213,7 @@ export default async function ProductDetailPage({
         </nav>
 
         <section className="grid grid-cols-1 lg:grid-cols-[48%_52%] gap-8 lg:gap-14 items-start">
-          <ProductDetailGallery product={product} imageUrl={imageSrc} />
+          <ProductDetailGallery product={product} images={galleryImages} />
           <ProductDetailInfo product={product} />
         </section>
 
@@ -261,7 +258,6 @@ export default async function ProductDetailPage({
           </button>
         </div>
       </div>
-      <div className="lg:hidden h-[84px]" />
     </div>
   );
 }

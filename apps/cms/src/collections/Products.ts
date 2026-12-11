@@ -83,11 +83,36 @@ export const Products: CollectionConfig = {
       relationTo: "media",
       displayPreview: true,
       required: false,
-      label: "Imagen del producto",
+      label: "Imagen principal del producto",
       admin: {
         className: "sp-product-image-field",
         style: { width: "35%" },
+        description: "Imagen principal. Se mostrará primero en la tienda.",
       },
+    },
+    {
+      name: "galleryImages",
+      type: "array",
+      required: false,
+      label: "Galería de imágenes adicionales",
+      labels: {
+        singular: "Imagen adicional",
+        plural: "Imágenes adicionales",
+      },
+      admin: {
+        description:
+          "Agrega, elimina o reordena imágenes adicionales. La imagen principal se define en el campo anterior y no debe repetirse aquí.",
+        initCollapsed: false,
+      },
+      fields: [
+        {
+          name: "image",
+          type: "upload",
+          relationTo: "media",
+          required: true,
+          label: "Imagen",
+        },
+      ],
     },
 
     // ─────────────────────────────────────────────────────────────

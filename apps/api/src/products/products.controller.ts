@@ -14,8 +14,8 @@ import {
 } from "@nestjs/common";
 import { ProductService } from "./products.service";
 import type { CategoryProductSort } from "./products.service";
-import type { CreateProductDto } from "./dto/create-product.dto";
-import type { UpdateProductDto } from "./dto/update-product.dto";
+import { CreateProductDto } from "./dto/create-product.dto";
+import { UpdateProductDto } from "./dto/update-product.dto";
 import { AdminApiKeyGuard } from "../common/guards/admin-api-key.guard";
 
 /**

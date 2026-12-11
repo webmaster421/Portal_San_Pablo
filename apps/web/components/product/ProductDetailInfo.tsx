@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Product } from "@/types/product";
+import { extractProductDescription } from "@/lib/product-description";
 
 type ProductDetailInfoProps = {
   product: Product;
@@ -16,9 +17,17 @@ function getAvailability(product: Product) {
   return { label: "No disponible", tone: "muted" as const };
 }
 
+function formatDimensions(width: number | null, height: number | null) {
+  if (width != null && height != null) return `${width} × ${height}`;
+  if (width != null) return `Ancho: ${width}`;
+  if (height != null) return `Alto: ${height}`;
+  return "No disponible";
+}
+
 export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
   const [quantity, setQuantity] = useState(1);
   const availability = getAvailability(product);
+  const description = extractProductDescription(product.description);
 
   return (
     <div className="space-y-6">
@@ -66,16 +75,18 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
           )}
         </div>
 
-        <p className="text-[15px] leading-[1.7] text-gray-700 max-w-[62ch]">
-          Una obra seleccionada para acompañar la lectura, la reflexión y la formación espiritual. Consulta su información
-          bibliográfica y disponibilidad antes de completar tu compra.
-        </p>
+        {description ? (
+          <p className="text-[15px] leading-[1.7] text-gray-700 max-w-[62ch] whitespace-pre-line line-clamp-5">
+            {description}
+          </p>
+        ) : (
+          <p className="text-[15px] leading-[1.7] text-gray-700 max-w-[62ch]">
+            Una obra seleccionada para acompañar la lectura, la reflexión y la formación espiritual. Consulta su información
+            bibliográfica y disponibilidad antes de completar tu compra.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-1 text-[13px]">
-          <div className="flex justify-between gap-4 border-b border-gray-100 py-2">
-            <span className="text-gray-500">Editorial</span>
-            <span className="text-gray-800 text-right">No disponible</span>
-          </div>
           <div className="flex justify-between gap-4 border-b border-gray-100 py-2">
             <span className="text-gray-500">Idioma</span>
             <span className="text-gray-800 text-right">No disponible</span>
@@ -85,8 +96,8 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
             <span className="text-gray-800 text-right">{product.pages ?? "No disponible"}</span>
           </div>
           <div className="flex justify-between gap-4 border-b border-gray-100 py-2">
-            <span className="text-gray-500">Formato</span>
-            <span className="text-gray-800 text-right">No disponible</span>
+            <span className="text-gray-500">Dimensiones</span>
+            <span className="text-gray-800 text-right">{formatDimensions(product.width, product.height)}</span>
           </div>
         </div>
       </div>

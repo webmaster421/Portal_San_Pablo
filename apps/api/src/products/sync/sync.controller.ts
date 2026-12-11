@@ -9,7 +9,8 @@
 } from "@nestjs/common";
 import { HmacAuthGuard } from "./hmac-auth.guard";
 import { SyncService } from "./sync.service";
-import type { SyncProductInput } from "./sync.service";
+import { SyncProductInputDto } from "../dto/sync-product.dto";
+import { ReconcileProductsDto } from "../dto/reconcile-products.dto";
 
 /**
  * Controlador de sincronización interna Payload → NestJS.
@@ -32,7 +33,7 @@ export class SyncController {
    */
   @Post("products")
   @UseGuards(HmacAuthGuard)
-  async syncProduct(@Body() data: SyncProductInput) {
+  async syncProduct(@Body() data: SyncProductInputDto) {
     // Validación de campos obligatorios antes de tocar la BD
     if (!data.payloadId) {
       throw new BadRequestException("payloadId es obligatorio");
@@ -84,35 +85,15 @@ export class SyncController {
    */
   @Post("products/reconcile")
   @UseGuards(HmacAuthGuard)
-  async reconcileProducts(
-    @Body()
-    data: {
-      payloadIds?: unknown;
-      expectedSourceCount?: unknown;
-      snapshotGeneratedAt?: unknown;
-      dryRun?: unknown;
-      confirmMassDeactivation?: unknown;
-      allowEmpty?: unknown;
-      reason?: unknown;
-    },
-  ) {
-    if (!Array.isArray(data?.payloadIds)) {
-      throw new BadRequestException("payloadIds debe ser un arreglo");
-    }
-
-    const payloadIds = data.payloadIds.map((id) => Number(id));
-    if (payloadIds.some((id) => !Number.isFinite(id) || id <= 0 || !Number.isInteger(id))) {
+  async reconcileProducts(@Body() data: ReconcileProductsDto) {
+    const payloadIds = data.payloadIds;
+    if (payloadIds.some((id) => !Number.isInteger(id) || id <= 0)) {
       throw new BadRequestException(
         "payloadIds debe contener IDs numéricos enteros válidos",
       );
     }
 
-    const expectedSourceCount = Number(data?.expectedSourceCount);
-    if (!Number.isFinite(expectedSourceCount) || !Number.isInteger(expectedSourceCount) || expectedSourceCount < 0) {
-      throw new BadRequestException(
-        "expectedSourceCount es obligatorio y debe ser un entero >= 0",
-      );
-    }
+    const expectedSourceCount = data.expectedSourceCount;
 
     if (payloadIds.length !== expectedSourceCount) {
       throw new BadRequestException(

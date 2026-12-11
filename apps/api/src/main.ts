@@ -1,9 +1,14 @@
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { ValidationPipe } from "@nestjs/common";
+import helmet from "helmet";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+
+  // Hardening HTTP básico (BT-004): cabeceras de seguridad.
+  // CSP se deshabilita para no afectar clientes API no-browser; CORS se mantiene aparte.
+  app.use(helmet({ contentSecurityPolicy: false }));
 
   // Validar secretos obligatorios en producción antes de aceptar peticiones.
   // Si faltan, el servidor falla al arrancar de forma segura en lugar de
@@ -42,6 +47,16 @@ async function bootstrap(): Promise<void> {
   });
 
   app.setGlobalPrefix("api/v1");
+
+  // Validación global de entrada (BT-003): aplica DTOs runtime en endpoints de escritura.
+  // whitelist elimina propiedades no declaradas; forbidNonWhitelisted rechaza payloads con campos extra.
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   // CORS: solo orígenes explícitos configurados mediante variable de entorno.
   // Nunca utilizar origin: '*' en producción.
