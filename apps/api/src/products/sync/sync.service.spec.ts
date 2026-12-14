@@ -13,6 +13,8 @@ describe("SyncService", () => {
       tag: { findMany: jest.fn() },
       product: {
         upsert: jest.fn(),
+        findUnique: jest.fn(),
+        update: jest.fn(),
         findMany: jest.fn(),
         count: jest.fn(),
         updateMany: jest.fn(),
@@ -289,6 +291,63 @@ describe("SyncService", () => {
 
       await expect(service.upsertProduct(basePayload as any)).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.product.upsert).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("resolución de relaciones (regresión de wiring)", () => {
+    it("falla cuando la categoría no existe", async () => {
+      prisma.category.findUnique.mockResolvedValue(null);
+      await expect(service.upsertProduct({ payloadId: 1, title: "P", slug: "p", isbn: "1", categoryPayloadId: 99 } as any))
+        .rejects.toMatchObject({ name: "NotFoundException" });
+      expect(prisma.product.upsert).not.toHaveBeenCalled();
+    });
+
+    it("falla cuando falta una subcategoría", async () => {
+      prisma.subcategory.findMany.mockResolvedValue([{ id: 1, payloadId: 10 }]);
+      await expect(service.upsertProduct({ payloadId: 1, title: "P", slug: "p", isbn: "1", subcategoryPayloadIds: [10, 11] } as any))
+        .rejects.toMatchObject({ name: "NotFoundException" });
+      expect(prisma.product.upsert).not.toHaveBeenCalled();
+    });
+
+    it("fallback legacy por nombre/slug cuando no llegan tagPayloadIds", async () => {
+      prisma.tag.findMany.mockResolvedValue([{ id: 2, name: "Fe", slug: "fe" }]);
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 1 });
+      await service.upsertProduct({ payloadId: 1, title: "P", slug: "p", isbn: "1", tags: ["Fe"] } as any);
+      expect(prisma.tag.findMany).toHaveBeenCalledWith({
+        where: { OR: [{ name: { in: ["Fe"] } }, { slug: { in: ["Fe"] } }] },
+        select: { id: true, name: true, slug: true },
+      });
+      expect(prisma.product.upsert.mock.calls[0][0].update.tags).toEqual({ set: [{ id: 2 }] });
+    });
+
+    it("gallery no definida no se incluye en update", async () => {
+      prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 1 });
+      await service.upsertProduct({ payloadId: 1, title: "P", slug: "p", isbn: "1" } as any);
+      const update = prisma.product.upsert.mock.calls[0][0].update;
+      expect(Object.prototype.hasOwnProperty.call(update, "galleryImageUrls")).toBe(false);
+      expect(prisma.product.upsert.mock.calls[0][0].create.galleryImageUrls).toEqual([]);
+    });
+  });
+
+  describe("deactivateProduct", () => {
+    it("desactiva producto existente (visible=false, status=draft) sin borrar físicamente", async () => {
+      prisma.product.findUnique.mockResolvedValue({ id: 5, payloadId: 77, visible: true, status: "published" });
+      prisma.product.update.mockResolvedValue({ id: 5, payloadId: 77, visible: false, status: "draft" });
+
+      const res = await service.deactivateProduct(77);
+
+      expect(prisma.product.findUnique).toHaveBeenCalledWith({ where: { payloadId: 77 } });
+      expect(prisma.product.update).toHaveBeenCalledWith({
+        where: { payloadId: 77 },
+        data: { visible: false, status: "draft" },
+      });
+      expect(res).toMatchObject({ id: 5, payloadId: 77, visible: false, status: "draft" });
+    });
+
+    it("lanza NotFound cuando el producto no existe", async () => {
+      prisma.product.findUnique.mockResolvedValue(null);
+      await expect(service.deactivateProduct(999)).rejects.toMatchObject({ name: "NotFoundException" });
+      expect(prisma.product.update).not.toHaveBeenCalled();
     });
   });
 

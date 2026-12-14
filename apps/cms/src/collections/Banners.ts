@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { syncBannerToNestJS, deactivateBannerInNestJS } from "../sync/nestjs-sync";
+import { resolveCmsMediaUrl } from "../sync/media-url";
 
 export const Banners: CollectionConfig = {
   slug: "banners",
@@ -142,65 +143,35 @@ export const Banners: CollectionConfig = {
       async ({ operation, data, doc, req }) => {
         if (operation === "create" || operation === "update") {
           try {
-            let imageUrl: string | null = null;
-            let mobileImageUrl: string | null = null;
+            const resolveMediaUrl = async (value: unknown): Promise<string | null> => {
+              if (!value) return null;
 
-            if (data.image) {
-              // data.image puede ser el ID numérico del documento Media o
-              // un objeto ya poblado con la propiedad url.
               if (
-                typeof data.image === "object" &&
-                data.image !== null &&
-                !Array.isArray(data.image) &&
-                "url" in data.image
+                typeof value === "object" &&
+                value !== null &&
+                !Array.isArray(value) &&
+                "url" in value
               ) {
-                imageUrl = (data.image as { url?: string }).url ?? null;
-              } else {
-                // Es un ID numérico: consultar la colección Media para obtener la URL real.
-                try {
-                  const media = await req.payload.findByID({
-                    collection: "media",
-                    id: data.image as number,
-                  });
-                  const mediaUrl = media.url ?? null;
-                  if (mediaUrl) {
-                    // Asegurar URL absoluta: si es relativa, construirla con el host y puerto del CMS
-                    imageUrl = mediaUrl.startsWith("http")
-                      ? mediaUrl
-                      : `http://localhost:${process.env.PORT ?? 3001}${mediaUrl}`;
-                  }
-                } catch {
-                  // Si no se puede resolver el medio, se deja imageUrl como null.
-                }
+                return resolveCmsMediaUrl((value as { url?: string | null }).url ?? null);
               }
-            }
 
-            if (data.mobileImage) {
-              if (
-                typeof data.mobileImage === "object" &&
-                data.mobileImage !== null &&
-                !Array.isArray(data.mobileImage) &&
-                "url" in data.mobileImage
-              ) {
-                mobileImageUrl = (data.mobileImage as { url?: string }).url ?? null;
-              } else {
-                try {
-                  const media = await req.payload.findByID({
-                    collection: "media",
-                    id: data.mobileImage as number,
-                  });
-                  const mediaUrl = media.url ?? null;
-                  if (mediaUrl) {
-                    mobileImageUrl = mediaUrl.startsWith("http")
-                      ? mediaUrl
-                      : `http://localhost:${process.env.PORT ?? 3001}${mediaUrl}`;
-                  }
-                } catch {
-                  // Si no se puede resolver el medio, se deja mobileImageUrl como null.
-                }
+              if (typeof value === "string" && /^https?:\/\//i.test(value.trim())) {
+                return resolveCmsMediaUrl(value);
               }
-            }
 
+              try {
+                const media = await req.payload.findByID({
+                  collection: "media",
+                  id: value as number | string,
+                });
+                return resolveCmsMediaUrl((media as { url?: string | null }).url ?? null);
+              } catch {
+                return null;
+              }
+            };
+
+            const imageUrl = await resolveMediaUrl(data.image);
+            const mobileImageUrl = await resolveMediaUrl(data.mobileImage);
             const activationDateRaw = data.activationDate ?? doc?.activationDate ?? null;
             const deactivationDateRaw = data.deactivationDate ?? doc?.deactivationDate ?? null;
             const activationDate = activationDateRaw

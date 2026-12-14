@@ -3,20 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { getProductsByTagSlug } from "@/services/tag.service";
+import { getSingleSearchParam, parsePositiveIntParam } from "@/lib/catalog-query";
 
 type PageParams = { slug: string };
 type PageSearchParams = Record<string, string | string[] | undefined>;
-
-function getSingle(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function parsePositiveInt(value: string | undefined, fallback: number): number {
-  if (!value) return fallback;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return fallback;
-  return Math.floor(n);
-}
 
 function getSiteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -43,7 +33,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await Promise.resolve(params);
   const resolvedSearch = (await Promise.resolve(searchParams)) ?? {};
-  const page = parsePositiveInt(getSingle(resolvedSearch.page), 1);
+  const page = parsePositiveIntParam(getSingleSearchParam(resolvedSearch.page), 1);
 
   try {
     const data = await getProductsByTagSlug(slug, { page, limit: 12 }, { cache: "no-store" });
@@ -84,7 +74,7 @@ export default async function TagPage({
 }) {
   const { slug } = await Promise.resolve(params);
   const resolvedSearch = (await Promise.resolve(searchParams)) ?? {};
-  const page = parsePositiveInt(getSingle(resolvedSearch.page), 1);
+  const page = parsePositiveIntParam(getSingleSearchParam(resolvedSearch.page), 1);
 
   const data = await loadTagPage(slug, page);
   const { tag, products, meta } = data;

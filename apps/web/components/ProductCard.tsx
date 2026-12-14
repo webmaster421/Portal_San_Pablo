@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/types/product";
+import { resolveImageUrl } from "@/lib/image-url";
 
 type ProductCardProduct = Product & {
   previousPrice?: number | null;
@@ -30,29 +31,7 @@ interface ProductCardProps {
   onBuyNow?: (product: Product) => void;
 }
 
-const cmsUrl = process.env.NEXT_PUBLIC_CMS_URL ?? "";
 
-function resolveImageUrl(
-  imageUrl: string | { url?: string | null } | null | undefined,
-): string | null {
-  const raw =
-    typeof imageUrl === "string"
-      ? imageUrl
-      : imageUrl && typeof imageUrl === "object" && "url" in imageUrl
-        ? imageUrl.url
-        : null;
-
-  if (!raw || typeof raw !== "string") return null;
-
-  const value = raw.trim();
-  if (!value) return null;
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  return `${cmsUrl}${value.startsWith("/") ? "" : "/"}${value}`;
-}
 
 function formatPrice(price: number) {
   return `$${Math.round(price).toLocaleString("en-US")}`;

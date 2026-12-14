@@ -162,9 +162,13 @@ export interface Category {
   name: string;
   slug: string;
   /**
-   * Imagen que se mostrará en la tarjeta de la categoría en el Home.
+   * Imagen usada en la tarjeta de la categoría en el Home.
    */
   image?: (number | null) | Media;
+  /**
+   * Imagen independiente para la cabecera (hero) de la vista pública de la categoría. Si no se define, se usará la imagen de Home como respaldo.
+   */
+  headerImage?: (number | null) | Media;
   description?: string | null;
   /**
    * Indica si la categoría está publicada y puede mostrarse.
@@ -521,6 +525,7 @@ export interface CategoriesSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   image?: T;
+  headerImage?: T;
   description?: T;
   active?: T;
   featured?: T;

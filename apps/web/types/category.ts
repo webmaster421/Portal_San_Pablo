@@ -8,6 +8,7 @@ export interface Category {
   name: string;
   slug: string;
   imageUrl: string | null;
+  headerImageUrl: string | null;
   description: string | null;
   active: boolean;
   featured: boolean;

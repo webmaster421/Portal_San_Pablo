@@ -1,17 +1,128 @@
 @import "tailwindcss";
 
+/*
+  Fase 3.1 - Tokens visuales San Pablo (storefront)
+  - Fuente de verdad para color/radio/sombra/base tipográfica.
+  - Compatibles con Tailwind CSS 4 (@theme).
+  - No modificar estructura de páginas en esta etapa.
+*/
+@theme {
+  /* Marca */
+  --color-brand-primary: #B31217;
+  --color-brand-primary-hover: #991014;
+  --color-brand-primary-active: #7F0E12;
+  --color-brand-primary-soft: #FCEBEC;
+
+  /* Neutros / tinta */
+  --color-ink-900: #1A1A1A;
+  --color-ink-800: #2B2B2B;
+  --color-ink-700: #4A4A4A;
+  --color-ink-500: #6B7280;
+  --color-ink-400: #9CA3AF;
+
+  /* Superficies */
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F7F6F3;
+  --color-surface-muted-2: #FAFAF8;
+
+  /* Bordes */
+  --color-border: #E7E5E4;
+  --color-border-strong: #D6D3D1;
+
+  /* Estados semánticos (base) */
+  --color-success: #1F7A4D;
+  --color-warning: #B7791F;
+  --color-danger: #C81E1E;
+
+  /* Radios */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* Sombras */
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --shadow-overlay: 0 10px 30px rgba(0, 0, 0, 0.12);
+
+  /* Tipografía (escala base) */
+  --text-display-hero: clamp(2.625rem, 6vw, 5.5rem);
+  --text-h1-page: clamp(2rem, 3.2vw, 2.5rem);
+  --text-h2-section: clamp(1.5rem, 2.4vw, 2rem);
+  --text-h3-card: 1rem;
+  --text-body: 1rem;
+  --text-body-sm: 0.875rem;
+  --text-caption: 0.75rem;
+}
+
+:root {
+  /* Tokens CSS nativos (uso en CSS/inline styles cuando haga falta) */
+  --brand-primary: #B31217;
+  --brand-primary-hover: #991014;
+  --brand-primary-active: #7F0E12;
+  --brand-primary-soft: #FCEBEC;
+
+  --ink-900: #1A1A1A;
+  --ink-800: #2B2B2B;
+  --ink-700: #4A4A4A;
+  --ink-500: #6B7280;
+  --ink-400: #9CA3AF;
+
+  --surface: #FFFFFF;
+  --surface-muted: #F7F6F3;
+  --surface-muted-2: #FAFAF8;
+
+  --border: #E7E5E4;
+  --border-strong: #D6D3D1;
+
+  --success: #1F7A4D;
+  --warning: #B7791F;
+  --danger: #C81E1E;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --shadow-overlay: 0 10px 30px rgba(0, 0, 0, 0.12);
+
+  --focus-ring: 0 0 0 3px rgba(179, 18, 23, 0.16);
+
+  /* Espaciado semántico (referencia) */
+  --space-page-x: 1rem;
+  --space-section-y: 2rem;
+}
+
 @layer base {
   html {
     @apply overflow-x-hidden;
   }
+
   body {
-    @apply min-h-screen overflow-x-hidden antialiased bg-gray-50 text-gray-900;
+    @apply min-h-screen overflow-x-hidden antialiased bg-surface-muted text-ink-800;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  }
+
+  ::selection {
+    background: var(--brand-primary-soft);
+    color: var(--ink-900);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  /* Focus visible consistente para elementos interactivos nativos */
+  :where(button, a, input, select, textarea, [role="button"]):focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
+  /* Legacy home/dashboard (mantener compatibilidad; no migrar en esta etapa) */
   .sidebar {
-    @apply fixed left-0 top-0 h-[calc(100vh-0px)] w-56 bg-white border-r border-gray-200 z-20 transform transition-transform duration-300 ease-in-out;
+    @apply fixed left-0 top-0 h-[calc(100vh-0px)] w-56 bg-surface border-r border-border z-20 transform transition-transform duration-300 ease-in-out;
   }
 
   .sidebar-hidden {
@@ -30,5 +141,10 @@
     .sidebar {
       @apply z-50;
     }
+  }
+
+  /* Primitives base (usadas por componentes ui/*) */
+  .ui-focus-ring {
+    box-shadow: var(--focus-ring);
   }
 }

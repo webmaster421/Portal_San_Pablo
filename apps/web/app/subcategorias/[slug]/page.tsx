@@ -9,43 +9,16 @@ import type {
   PaginatedCategoryProductsResponse,
   Product,
 } from "@/types/product";
+import {
+  getSingleSearchParam,
+  hasActiveCatalogFilters,
+  parseListSearchParam,
+  parseOptionalNumberParam,
+  parsePositiveIntParam,
+} from "@/lib/catalog-query";
 
 type PageParams = { slug: string };
 type PageSearchParams = Record<string, string | string[] | undefined>;
-
-function getSingle(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
-function parsePositiveInt(value: string | undefined, fallback: number): number {
-  if (!value) return fallback;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return fallback;
-  return Math.floor(n);
-}
-
-function parseOptionalNumber(value: string | undefined): number | undefined {
-  if (value == null || value === "") return undefined;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : undefined;
-}
-
-function parseList(value: string | string[] | undefined): string[] {
-  if (value == null) return [];
-  const arr = Array.isArray(value) ? value : value.split(",");
-  return arr.map((v) => v.trim()).filter(Boolean);
-}
-
-function hasActiveFilters(params: GetProductsByCategoryParams): boolean {
-  return Boolean(
-    (params.q && params.q.trim()) ||
-      params.minPrice != null ||
-      params.maxPrice != null ||
-      (params.tags && params.tags.length > 0) ||
-      (params.features && params.features.length > 0),
-  );
-}
 
 export default async function SubcategoryPage({
   params,
@@ -69,21 +42,21 @@ export default async function SubcategoryPage({
     notFound();
   }
 
-  const sortRaw = getSingle(resolvedSearchParams.sort);
+  const sortRaw = getSingleSearchParam(resolvedSearchParams.sort);
   const allowedSorts = new Set(["popular", "newest", "price-asc", "price-desc", "name-asc"]);
   const sort = allowedSorts.has(sortRaw ?? "")
     ? (sortRaw as GetProductsByCategoryParams["sort"])
     : "popular";
 
   const queryParams: GetProductsByCategoryParams = {
-    page: parsePositiveInt(getSingle(resolvedSearchParams.page), 1),
+    page: parsePositiveIntParam(getSingleSearchParam(resolvedSearchParams.page), 1),
     limit: 12,
     sort,
-    q: getSingle(resolvedSearchParams.q)?.trim() || undefined,
-    minPrice: parseOptionalNumber(getSingle(resolvedSearchParams.minPrice)),
-    maxPrice: parseOptionalNumber(getSingle(resolvedSearchParams.maxPrice)),
-    tags: parseList(resolvedSearchParams.tags),
-    features: parseList(resolvedSearchParams.features),
+    q: getSingleSearchParam(resolvedSearchParams.q)?.trim() || undefined,
+    minPrice: parseOptionalNumberParam(getSingleSearchParam(resolvedSearchParams.minPrice)),
+    maxPrice: parseOptionalNumberParam(getSingleSearchParam(resolvedSearchParams.maxPrice)),
+    tags: parseListSearchParam(resolvedSearchParams.tags),
+    features: parseListSearchParam(resolvedSearchParams.features),
   };
 
   let catalogData: PaginatedCategoryProductsResponse;
@@ -123,7 +96,7 @@ export default async function SubcategoryPage({
 
   const cmsBaseUrl = process.env.NEXT_PUBLIC_CMS_URL ?? process.env.CMS_URL ?? "";
 
-  const filtersActive = hasActiveFilters(queryParams) || (queryParams.sort && queryParams.sort !== "popular");
+  const filtersActive = hasActiveCatalogFilters(queryParams) || (queryParams.sort && queryParams.sort !== "popular");
   const noProductsInSubcategory =
     catalogData.total === 0 &&
     !filtersActive &&

@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import type { Product } from "@/types/product";
 import ProductCard from "@/components/ProductCard";
+import { resolveImageUrl } from "@/lib/image-url";
 
 interface RecommendedProductsCarouselProps {
   products: Product[];
@@ -12,28 +13,6 @@ interface RecommendedProductsCarouselProps {
   headerLayout?: "default" | "title-start-line";
 }
 
-function resolveImageUrl(
-  imageUrl: string | { url?: string | null } | null | undefined,
-  cmsBaseUrl: string,
-): string | null {
-  const raw =
-    typeof imageUrl === "string"
-      ? imageUrl
-      : imageUrl && typeof imageUrl === "object" && "url" in imageUrl
-        ? imageUrl.url
-        : null;
-
-  if (!raw || typeof raw !== "string") return null;
-
-  const value = raw.trim();
-  if (!value) return null;
-
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
-  }
-
-  return `${cmsBaseUrl}${value.startsWith("/") ? "" : "/"}${value}`;
-}
 
 /**
  * Selección inicial de recomendaciones a partir de productos disponibles.

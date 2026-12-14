@@ -5,10 +5,19 @@ import * as crypto from "crypto";
 describe("HmacAuthGuard - Tags sync security (reutilizado)", () => {
   let guard: HmacAuthGuard;
   const secret = "test-secret";
+  const originalSecret = process.env.HMAC_SYNC_SECRET;
 
   beforeEach(() => {
     guard = new HmacAuthGuard();
     process.env.HMAC_SYNC_SECRET = secret;
+  });
+
+  afterEach(() => {
+    if (originalSecret === undefined) {
+      delete process.env.HMAC_SYNC_SECRET;
+    } else {
+      process.env.HMAC_SYNC_SECRET = originalSecret;
+    }
   });
 
   const ctx = (headers: Record<string, string>, rawBody = "{}") =>
@@ -38,5 +47,20 @@ describe("HmacAuthGuard - Tags sync security (reutilizado)", () => {
     expect(
       guard.canActivate(ctx({ "x-timestamp": timestamp, "x-hmac-signature": `sha256=${sig}` }, rawBody)),
     ).toBe(true);
+  });
+
+  it("rechaza cuando falta HMAC_SYNC_SECRET en el entorno (fail-fast seguro)", () => {
+    delete process.env.HMAC_SYNC_SECRET;
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const rawBody = "{}";
+    const sig = crypto.createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
+
+    expect(() =>
+      guard.canActivate(ctx({ "x-timestamp": timestamp, "x-hmac-signature": `sha256=${sig}` }, rawBody)),
+    ).toThrow(UnauthorizedException);
+  });
+
+  it("rechaza cuando faltan encabezados HMAC", () => {
+    expect(() => guard.canActivate(ctx({}, "{}"))).toThrow(UnauthorizedException);
   });
 });

@@ -36,6 +36,11 @@ export class SyncCategoryInput {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
+  headerImageUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(5000)
   description?: string | null;
 

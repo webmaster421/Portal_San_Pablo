@@ -209,7 +209,7 @@ describe("ProductService - filtrado público y soft delete", () => {
     await expect(service.findByCategory(10, {})).rejects.toThrow(NotFoundException);
   });
 
-  it("findBySubcategory debe exigir subcategoría publicada y categoría activa", async () => {
+  it("findBySubcategory debe exigir subcategoría publicada y categoría activa (o huérfana sin categoría)", async () => {
     prisma.subcategory.findFirst.mockResolvedValue({ id: 5 });
     prisma.product.count.mockResolvedValue(0);
     prisma.product.findMany.mockResolvedValue([]);
@@ -217,7 +217,14 @@ describe("ProductService - filtrado público y soft delete", () => {
 
     await service.findBySubcategory(5, {});
     expect(prisma.subcategory.findFirst).toHaveBeenCalledWith({
-      where: { id: 5, published: true, category: { active: true } },
+      where: {
+        id: 5,
+        published: true,
+        OR: [
+          { categoryId: null },
+          { category: { is: { active: true } } },
+        ],
+      },
       select: { id: true },
     });
   });

@@ -13,6 +13,7 @@
  */
 
 import * as crypto from "crypto";
+import { resolveCmsMediaUrl } from "./media-url";
 
 function getApiUrl(): string {
   const url = process.env.API_URL;
@@ -111,9 +112,9 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
 
   const imageUrl =
     typeof image === "string"
-      ? image
+      ? resolveCmsMediaUrl(image)
       : typeof image === "object" && image !== null && "url" in image
-        ? (image as { url?: string | null }).url ?? null
+        ? resolveCmsMediaUrl((image as { url?: string | null }).url ?? null)
         : null;
 
   const rawGalleryImages = Array.isArray(data.galleryImages) ? data.galleryImages : [];
@@ -123,17 +124,17 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
         .map((item: unknown) => {
           if (!item || typeof item !== "object") return null;
           const imageField = (item as { image?: unknown }).image;
-          if (typeof imageField === "string") return imageField;
+          if (typeof imageField === "string") return resolveCmsMediaUrl(imageField);
           if (typeof imageField === "object" && imageField !== null && "url" in imageField) {
             const url = (imageField as { url?: unknown }).url;
-            return typeof url === "string" ? url : null;
+            return resolveCmsMediaUrl(typeof url === "string" ? url : null);
           }
           return null;
         })
         .filter((url): url is string => typeof url === "string" && url.trim().length > 0)
         .map((url) => url.trim()),
     ),
-  ).filter((url) => url !== (typeof imageUrl === "string" ? imageUrl.trim() : imageUrl));
+  ).filter((url) => url !== imageUrl);
 
   const categoryName =
     typeof category === "object" && category !== null && "name" in category

@@ -53,6 +53,29 @@ describe("SyncController - sync products", () => {
   });
 });
 
+describe("SyncController - deactivate product", () => {
+  let controller: SyncController;
+  let syncService: any;
+
+  beforeEach(() => {
+    syncService = { upsertProduct: jest.fn(), reconcileProducts: jest.fn(), deactivateProduct: jest.fn() };
+    controller = new SyncController(syncService);
+  });
+
+  it("deactiva producto y devuelve respuesta actual", async () => {
+    syncService.deactivateProduct.mockResolvedValue({ id: 1 });
+    const res = await controller.deactivateProduct("10");
+    expect(syncService.deactivateProduct).toHaveBeenCalledWith(10);
+    expect(res).toMatchObject({ deactivated: true, payloadId: 10 });
+    expect(typeof res.timestamp).toBe("string");
+  });
+
+  it("rechaza payloadId inválido", async () => {
+    await expect(controller.deactivateProduct("abc")).rejects.toBeInstanceOf(BadRequestException);
+    expect(syncService.deactivateProduct).not.toHaveBeenCalled();
+  });
+});
+
 describe("SyncController - reconcile protections", () => {
   let controller: SyncController;
   let syncService: any;
@@ -144,6 +167,23 @@ describe("SyncController - reconcile protections", () => {
     expect(res.blocked).toBe(false);
   });
 
+
+  it("rechaza snapshot faltante o inválido", async () => {
+    await expect(controller.reconcileProducts({ ...validBody(), snapshotGeneratedAt: "" as any })).rejects.toThrow(BadRequestException);
+    await expect(controller.reconcileProducts({ ...validBody(), snapshotGeneratedAt: "no-date" as any })).rejects.toThrow(BadRequestException);
+  });
+
+  it("rechaza snapshot en el futuro", async () => {
+    await expect(
+      controller.reconcileProducts({ ...validBody(), snapshotGeneratedAt: new Date(Date.now() + 10 * 60 * 1000).toISOString() }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it("rechaza lista vacía con allowEmpty sin confirmación masiva", async () => {
+    await expect(
+      controller.reconcileProducts({ ...validBody(), payloadIds: [], expectedSourceCount: 0, allowEmpty: true, confirmMassDeactivation: false }),
+    ).rejects.toThrow(BadRequestException);
+  });
   it("lista vacía con confirmación explícita pasa validación de entrada", async () => {
     syncService.reconcileProducts.mockResolvedValue({
       dryRun: true,

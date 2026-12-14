@@ -14,19 +14,20 @@ model BackendCheck {
 }
 
 model Category {
-  id            Int           @id @default(autoincrement())
-  payloadId     Int           @unique
-  name          String
-  slug          String        @unique
-  imageUrl      String?
-  description   String?
-  active        Boolean       @default(true)
-  featured      Boolean       @default(false)
-  order         Int           @default(0)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  products      Product[]
-  subcategories Subcategory[]
+  id             Int           @id @default(autoincrement())
+  payloadId      Int           @unique
+  name           String
+  slug           String        @unique
+  imageUrl       String?
+  headerImageUrl String?
+  description    String?
+  active         Boolean       @default(true)
+  featured       Boolean       @default(false)
+  order          Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  products       Product[]
+  subcategories  Subcategory[]
 
   @@index([payloadId])
   @@index([slug])

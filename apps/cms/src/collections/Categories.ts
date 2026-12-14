@@ -3,6 +3,7 @@ import {
   syncCategoryToNestJS,
   deactivateCategoryInNestJS,
 } from "../sync/nestjs-sync";
+import { resolveCmsMediaUrl } from "../sync/media-url";
 
 export const Categories: CollectionConfig = {
   slug: "categories",
@@ -43,9 +44,21 @@ export const Categories: CollectionConfig = {
       type: "upload",
       relationTo: "media",
       required: false,
-      label: "Imagen representativa",
+      label: "Imagen de categoría (Home)",
       admin: {
-        description: "Imagen que se mostrará en la tarjeta de la categoría en el Home.",
+        description:
+          "Imagen usada en la tarjeta de la categoría en el Home.",
+      },
+    },
+    {
+      name: "headerImage",
+      type: "upload",
+      relationTo: "media",
+      required: false,
+      label: "Imagen de cabecera (vista de categoría)",
+      admin: {
+        description:
+          "Imagen independiente para la cabecera (hero) de la vista pública de la categoría. Si no se define, se usará la imagen de Home como respaldo.",
       },
     },
     {
@@ -123,39 +136,42 @@ export const Categories: CollectionConfig = {
       async ({ operation, data, doc, req }) => {
         if (operation === "create" || operation === "update") {
           try {
-            let imageUrl: string | null = null;
+            const resolveMediaUrl = async (value: unknown): Promise<string | null> => {
+              if (!value) return null;
 
-            if (data.image) {
               if (
-                typeof data.image === "object" &&
-                data.image !== null &&
-                !Array.isArray(data.image) &&
-                "url" in data.image
+                typeof value === "object" &&
+                value !== null &&
+                !Array.isArray(value) &&
+                "url" in value
               ) {
-                imageUrl = (data.image as { url?: string }).url ?? null;
-              } else {
-                try {
-                  const media = await req.payload.findByID({
-                    collection: "media",
-                    id: data.image as number,
-                  });
-                  const mediaUrl = media.url ?? null;
-                  if (mediaUrl) {
-                    imageUrl = mediaUrl.startsWith("http")
-                      ? mediaUrl
-                      : `http://localhost:${process.env.PORT ?? 3001}${mediaUrl}`;
-                  }
-                } catch {
-                  // Si no se puede resolver el medio, se deja imageUrl como null.
-                }
+                return resolveCmsMediaUrl((value as { url?: string | null }).url ?? null);
               }
-            }
+
+              if (typeof value === "string" && /^https?:\/\//i.test(value.trim())) {
+                return resolveCmsMediaUrl(value);
+              }
+
+              try {
+                const media = await req.payload.findByID({
+                  collection: "media",
+                  id: value as number | string,
+                });
+                return resolveCmsMediaUrl((media as { url?: string | null }).url ?? null);
+              } catch {
+                return null;
+              }
+            };
+
+            const imageUrl = await resolveMediaUrl(data.image);
+            const headerImageUrl = await resolveMediaUrl(data.headerImage);
 
             await syncCategoryToNestJS({
               payloadId: doc?.id ?? data.id,
               name: data.name,
               slug: data.slug,
               imageUrl,
+              headerImageUrl,
               description: data.description ?? null,
               active: data.active ?? true,
               order: data.order ?? 0,
