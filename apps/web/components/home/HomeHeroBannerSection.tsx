@@ -19,7 +19,7 @@ export default function HomeHeroBannerSection({
   bannersLoading,
   cmsUrl,
 }: HomeHeroBannerSectionProps) {
-  const renderBannerImage = (banner: Banner) => {
+  const renderBannerImage = (banner: Banner, index: number) => {
     const imageUrl = banner.imageUrl
       ? banner.imageUrl.startsWith("http")
         ? banner.imageUrl
@@ -39,6 +39,8 @@ export default function HomeHeroBannerSection({
       );
     }
 
+    const isFirstBanner = index === 0;
+
     return (
       <picture className="block w-full h-full">
         {mobileImageUrl && (
@@ -51,7 +53,8 @@ export default function HomeHeroBannerSection({
           src={imageUrl ?? mobileImageUrl ?? ""}
           alt={banner.alt ?? banner.title}
           className="block w-full h-full object-cover rounded-xl"
-          loading="lazy"
+          loading={isFirstBanner ? "eager" : "lazy"}
+          fetchPriority={isFirstBanner ? "high" : "auto"}
           width={1200}
           height={600}
           sizes="(max-width: 768px) 100vw, 50vw"
@@ -90,7 +93,7 @@ export default function HomeHeroBannerSection({
             </div>
           </SwiperSlide>
         ) : (
-          banners.map((banner) => (
+          banners.map((banner, index) => (
             <SwiperSlide key={banner.id} className="h-full w-full">
               {banner.link ? (
                 <Link
@@ -100,10 +103,10 @@ export default function HomeHeroBannerSection({
                     e.stopPropagation();
                   }}
                 >
-                  {renderBannerImage(banner)}
+                  {renderBannerImage(banner, index)}
                 </Link>
               ) : (
-                <div className="w-full h-full">{renderBannerImage(banner)}</div>
+                <div className="w-full h-full">{renderBannerImage(banner, index)}</div>
               )}
             </SwiperSlide>
           ))

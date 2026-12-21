@@ -107,6 +107,7 @@ async function requestWithRetry(
  */
 export function mapPayloadProductToSync(data: any): Record<string, unknown> {
   const image = data.image;
+  const detailAmbientImage = data.detailAmbientImage;
   const category = data.category;
   const dimensions = data.dimensions;
 
@@ -115,6 +116,13 @@ export function mapPayloadProductToSync(data: any): Record<string, unknown> {
       ? resolveCmsMediaUrl(image)
       : typeof image === "object" && image !== null && "url" in image
         ? resolveCmsMediaUrl((image as { url?: string | null }).url ?? null)
+        : null;
+
+  const detailAmbientImageUrl =
+    typeof detailAmbientImage === "string"
+      ? resolveCmsMediaUrl(detailAmbientImage)
+      : typeof detailAmbientImage === "object" && detailAmbientImage !== null && "url" in detailAmbientImage
+        ? resolveCmsMediaUrl((detailAmbientImage as { url?: string | null }).url ?? null)
         : null;
 
   const rawGalleryImages = Array.isArray(data.galleryImages) ? data.galleryImages : [];

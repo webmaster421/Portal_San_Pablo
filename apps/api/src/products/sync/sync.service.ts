@@ -21,6 +21,7 @@ export interface SyncProductInput {
   price?: number;
   imageUrl?: string | null;
   galleryImageUrls?: string[] | null;
+  detailAmbientImageUrl?: string | null;
   categoryName?: string | null;
   categoryPayloadId?: number | null;
   subcategoryPayloadIds?: number[] | null;
@@ -70,10 +71,9 @@ export class SyncService {
       const subcategoryConnect = await resolveSyncSubcategoryConnect(this.prisma, data);
       const tagConnect = await resolveSyncTagConnect(this.prisma, data, (msg) => this.logger.warn(msg));
 
-      // Ownership Fase 1: campos comerciales SAP no se persisten desde Payload.
-      // Se aceptan por compatibilidad en el contrato, pero se ignoran.
+      // Campos comerciales SAP (inventory/aplica impuestos/peso) no se persisten desde Payload en esta fase.
+      // Precio sí se persiste porque CMS es la fuente actual del precio en storefront.
       const sapCommercialFieldsReceived = [
-        data.price,
         data.inventory,
         data.appliesTax,
         data.taxValue,
@@ -81,7 +81,7 @@ export class SyncService {
       ].some((v) => v !== undefined);
       if (sapCommercialFieldsReceived) {
         this.logger.warn(
-          `Payload envi� campos comerciales SAP para payloadId=${data.payloadId}; se ignorar�n por pol�tica de ownership (Fase 1).`,
+          `Payload envió campos comerciales SAP (inventory/tax/weight) para payloadId=${data.payloadId}; se ignorarán por política de ownership (Fase 1).`,
         );
       }
 

@@ -21,7 +21,7 @@ export const Products: CollectionConfig = {
     listSearchableFields: ["title", "isbn", "author"],
   },
   access: {
-    // Lectura pública solo de productos publicados. Los usuarios
+    // Lectura pÃºblica solo de productos publicados. Los usuarios
     // autenticados ven todos los estados desde el panel.
     read: ({ req: { user } }) => {
       if (user) {
@@ -34,10 +34,10 @@ export const Products: CollectionConfig = {
     delete: ({ req: { user } }) => Boolean(user),
   },
   fields: [
-    // ─────────────────────────────────────────────────────────────
-    // Fila 1: Título + Slug en una misma fila (Row nativo, presentacional).
-    // Título ~60% del ancho, Slug ~40%. Labels en español.
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Fila 1: TÃ­tulo + Slug en una misma fila (Row nativo, presentacional).
+    // TÃ­tulo ~60% del ancho, Slug ~40%. Labels en espaÃ±ol.
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     {
       type: "row",
       admin: {
@@ -48,7 +48,7 @@ export const Products: CollectionConfig = {
           name: "title",
           type: "text",
           required: true,
-          label: "Título",
+          label: "TÃ­tulo",
           admin: {
             width: "60%",
           },
@@ -64,7 +64,7 @@ export const Products: CollectionConfig = {
             }
             return (
               /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ||
-              "El slug solo puede contener letras minúsculas, números y guiones (ejemplo: zapatillas-running)."
+              "El slug solo puede contener letras minÃºsculas, nÃºmeros y guiones (ejemplo: zapatillas-running)."
             );
           },
           label: "Slug",
@@ -87,21 +87,21 @@ export const Products: CollectionConfig = {
       admin: {
         className: "sp-product-image-field",
         style: { width: "35%" },
-        description: "Imagen principal. Se mostrará primero en la tienda.",
+        description: "Imagen principal. Se mostrarÃ¡ primero en la tienda.",
       },
     },
     {
       name: "galleryImages",
       type: "array",
       required: false,
-      label: "Galería de imágenes adicionales",
+      label: "GalerÃ­a de imÃ¡genes adicionales",
       labels: {
         singular: "Imagen adicional",
-        plural: "Imágenes adicionales",
+        plural: "ImÃ¡genes adicionales",
       },
       admin: {
         description:
-          "Agrega, elimina o reordena imágenes adicionales. La imagen principal se define en el campo anterior y no debe repetirse aquí.",
+          "Agrega, elimina o reordena imÃ¡genes adicionales. La imagen principal se define en el campo anterior y no debe repetirse aquÃ­.",
         initCollapsed: false,
       },
       fields: [
@@ -114,11 +114,22 @@ export const Products: CollectionConfig = {
         },
       ],
     },
+    {
+      name: "detailAmbientImage",
+      type: "upload",
+      relationTo: "media",
+      required: false,
+      label: "Imagen de ambiente (detalle)",
+      admin: {
+        description:
+          "Imagen de ambiente que se muestra en el lado derecho de la sección de detalles del producto.",
+      },
+    },
 
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Filas compactas del formulario: cada Row es una fila horizontal
     // (presentacional, no altera la estructura de datos).
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     {
       type: "row",
       fields: [
@@ -154,7 +165,7 @@ export const Products: CollectionConfig = {
               return true;
             }
             if (!Number.isInteger(value)) {
-              return "El precio debe ser un número entero, sin decimales.";
+              return "El precio debe ser un nÃºmero entero, sin decimales.";
             }
             return value >= 0 || "El precio no puede ser negativo.";
           },
@@ -169,9 +180,9 @@ export const Products: CollectionConfig = {
           relationTo: "categories",
           hasMany: false,
           required: false,
-          label: "Categoría principal",
+          label: "CategorÃ­a principal",
           admin: {
-            description: "Opcional si el producto tiene al menos una categoría secundaria.",
+            description: "Opcional si el producto tiene al menos una categorÃ­a secundaria.",
           },
         },
       ],
@@ -185,7 +196,7 @@ export const Products: CollectionConfig = {
       relationTo: "subcategories",
       hasMany: true,
       required: false,
-      label: "Categoría secundaria",
+      label: "CategorÃ­a secundaria",
       validate: async (
         value: unknown,
         { data, req }: { data?: { category?: unknown }; req?: { payload?: { findByID: Function } } },
@@ -228,18 +239,18 @@ export const Products: CollectionConfig = {
         const hasSubcategories = subcategoryItems.length > 0;
 
         if (!hasCategory && !hasSubcategories) {
-          return "Debes seleccionar una categoría principal o una categoría secundaria para guardar el producto.";
+          return "Debes seleccionar una categorÃ­a principal o una categorÃ­a secundaria para guardar el producto.";
         }
 
         if (subcategoryItems.length > 1) {
-          return "Selecciona solo una categoría secundaria para este producto.";
+          return "Selecciona solo una categorÃ­a secundaria para este producto.";
         }
 
         if (hasCategory && hasSubcategories) {
-          // Permitir solo si la categoría seleccionada coincide con la categoría
-          // principal de la subcategoría (asignación por subcategoría). Esto evita
-          // falsos positivos cuando el formulario/autorrelleno mantiene la categoría
-          // padre y permite crear productos pertenecientes solo a una subcategoría.
+          // Permitir solo si la categorÃ­a seleccionada coincide con la categorÃ­a
+          // principal de la subcategorÃ­a (asignaciÃ³n por subcategorÃ­a). Esto evita
+          // falsos positivos cuando el formulario/autorrelleno mantiene la categorÃ­a
+          // padre y permite crear productos pertenecientes solo a una subcategorÃ­a.
           const subcategoryId = extractId(subcategoryItems[0]);
           const selectedCategoryId = extractId(categoryValue);
 
@@ -260,18 +271,18 @@ export const Products: CollectionConfig = {
                 return true;
               }
             } catch {
-              // Si no se puede resolver, aplicar la validación estricta abajo.
+              // Si no se puede resolver, aplicar la validaciÃ³n estricta abajo.
             }
           }
 
-          return "Selecciona solo una categoría principal o una categoría secundaria, no ambas.";
+          return "Selecciona solo una categorÃ­a principal o una categorÃ­a secundaria, no ambas.";
         }
 
         return true;
       },
       admin: {
         description:
-          "Opcional. Si asignas una categoría secundaria, el producto aparecerá solo en esa subcategoría (no en la categoría principal ni en otras subcategorías). No combines con categoría principal.",
+          "Opcional. Si asignas una categorÃ­a secundaria, el producto aparecerÃ¡ solo en esa subcategorÃ­a (no en la categorÃ­a principal ni en otras subcategorÃ­as). No combines con categorÃ­a principal.",
       },
     },
     {
@@ -285,7 +296,7 @@ export const Products: CollectionConfig = {
             if (value === null || value === undefined) {
               return true;
             }
-            return value > 0 || "El peso debe ser un número positivo, en gramos.";
+            return value > 0 || "El peso debe ser un nÃºmero positivo, en gramos.";
           },
           label: "Peso (g)",
           admin: {
@@ -309,13 +320,13 @@ export const Products: CollectionConfig = {
       },
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // Precio y logística: impuestos y flete.
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Precio y logÃ­stica: impuestos y flete.
     // - appliesTax / appliesShipping: checkboxes nativos de Payload (guardan boolean).
     // - taxValue: numero con condition nativa (admin.condition) -> solo se muestra
     //   cuando appliesTax esta activado. Su unidad es porcentaje; sin valor por
     //   defecto ni tarifa asignada.
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     {
       type: "row",
       fields: [
@@ -324,7 +335,7 @@ export const Products: CollectionConfig = {
           type: "checkbox",
           required: false,
           defaultValue: false,
-          label: "¿Aplica impuesto?",
+          label: "Â¿Aplica impuesto?",
         },
         {
           name: "taxValue",
@@ -347,7 +358,7 @@ export const Products: CollectionConfig = {
           type: "checkbox",
           required: false,
           defaultValue: false,
-          label: "¿Aplica flete?",
+          label: "Â¿Aplica flete?",
         },
       ],
       admin: {
@@ -355,9 +366,9 @@ export const Products: CollectionConfig = {
       },
     },
 
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Dimensiones (Group con nombre: estructura de datos anidada existente).
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     {
       name: "dimensions",
       type: "group",
@@ -378,22 +389,22 @@ export const Products: CollectionConfig = {
       ],
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // Metadatos del libro y flags editoriales / logísticos.
-    // - pages: número de páginas del libro (opcional).
-    // - keywords: palabras clave para búsquedas en el storefront.
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Metadatos del libro y flags editoriales / logÃ­sticos.
+    // - pages: nÃºmero de pÃ¡ginas del libro (opcional).
+    // - keywords: palabras clave para bÃºsquedas en el storefront.
     // - tags: etiquetas del producto.
     // - isNew: indica si el producto es una novedad (badge en la card).
-    // - visible: permite ocultar el producto del listado público.
-    // - inventory: número de unidades en inventario.
-    // ─────────────────────────────────────────────────────────────
+    // - visible: permite ocultar el producto del listado pÃºblico.
+    // - inventory: nÃºmero de unidades en inventario.
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     {
       name: "pages",
       type: "number",
       required: false,
-      label: "Número de páginas",
+      label: "NÃºmero de pÃ¡ginas",
       admin: {
-        description: "Introduce el número de páginas del libro. Opcional.",
+        description: "Introduce el nÃºmero de pÃ¡ginas del libro. Opcional.",
       },
     },
     {
@@ -435,7 +446,7 @@ export const Products: CollectionConfig = {
       defaultValue: true,
       label: "Visible",
       admin: {
-        description: "Permite ocultar el producto del listado público.",
+        description: "Permite ocultar el producto del listado pÃºblico.",
       },
     },
     {
@@ -448,23 +459,23 @@ export const Products: CollectionConfig = {
         }
         return (
           Number.isInteger(value) && value >= 0 ||
-          "El inventario debe ser un número entero positivo."
+          "El inventario debe ser un nÃºmero entero positivo."
         );
       },
       label: "Inventario",
       admin: {
-        description: "Introduce el número de unidades en inventario.",
+        description: "Introduce el nÃºmero de unidades en inventario.",
       },
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // Descripción: ocupa el ancho completo del formulario.
-    // ─────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // DescripciÃ³n: ocupa el ancho completo del formulario.
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     {
       name: "description",
       type: "richText",
       required: false,
-      label: "Descripción",
+      label: "DescripciÃ³n",
       admin: {
         className: "sp-product-description-field",
       },
@@ -488,7 +499,7 @@ export const Products: CollectionConfig = {
       },
     ],
     beforeChange: [
-      // Sanitiza marcas de tiempo inválidas antes de guardar.
+      // Sanitiza marcas de tiempo invÃ¡lidas antes de guardar.
       // Evita RangeError: Invalid time value al llamar .toISOString() en el admin.
       ({ data }) => {
         const now = new Date().toISOString();
@@ -502,12 +513,12 @@ export const Products: CollectionConfig = {
         return data;
       },
 
-      // Convierte el peso ingresado en gramos (UI) a kilogramos para almacenamiento/sincronización.
+      // Convierte el peso ingresado en gramos (UI) a kilogramos para almacenamiento/sincronizaciÃ³n.
       ({ data, originalDoc }) => {
         if (!data) return data;
 
         if (data.weight === null || data.weight === undefined || data.weight === "") {
-          // Si se limpió explícitamente el campo, conservar null; si no vino en update, no tocar.
+          // Si se limpiÃ³ explÃ­citamente el campo, conservar null; si no vino en update, no tocar.
           if (Object.prototype.hasOwnProperty.call(data, "weight")) {
             data.weight = null;
           }
@@ -523,9 +534,9 @@ export const Products: CollectionConfig = {
 
         return data;
       },
-      // Generación automática del slug a partir del título.
-      // - En creación: si el slug viene vacío, se genera desde el título.
-      // - En actualización: nunca se sobrescribe (conserva slugs existentes y ediciones manuales).
+      // GeneraciÃ³n automÃ¡tica del slug a partir del tÃ­tulo.
+      // - En creaciÃ³n: si el slug viene vacÃ­o, se genera desde el tÃ­tulo.
+      // - En actualizaciÃ³n: nunca se sobrescribe (conserva slugs existentes y ediciones manuales).
       async ({ data, operation }) => {
         if (operation === "create") {
           const slug = data?.slug;
@@ -608,10 +619,10 @@ export const Products: CollectionConfig = {
       },
     ],
     afterChange: [
-      // Sincronización unidireccional Payload → NestJS tras crear o actualizar.
-      // - Solo se envían los campos comerciales necesarios.
-      // - Se rehidrata el documento con depth para resolver imagen y categoría (IDs → objetos con url/id/nombre).
-      // - Los errores de red no fallan la operación en el CMS (se registran con contexto).
+      // SincronizaciÃ³n unidireccional Payload â†’ NestJS tras crear o actualizar.
+      // - Solo se envÃ­an los campos comerciales necesarios.
+      // - Se rehidrata el documento con depth para resolver imagen y categorÃ­a (IDs â†’ objetos con url/id/nombre).
+      // - Los errores de red no fallan la operaciÃ³n en el CMS (se registran con contexto).
       // - No hay ciclo: NestJS no devuelve nada a Payload.
       async ({ operation, doc, req }) => {
         if (operation === "create" || operation === "update") {
@@ -634,7 +645,7 @@ export const Products: CollectionConfig = {
             await syncProductToNestJS(mapPayloadProductToSync(sourceDoc));
           } catch (error) {
             console.error(
-              `[Payload→NestJS] Error en afterChange (${operation}, payloadId=${payloadId}):`,
+              `[Payloadâ†’NestJS] Error en afterChange (${operation}, payloadId=${payloadId}):`,
               error instanceof Error ? error.message : String(error),
             );
           }
@@ -642,15 +653,15 @@ export const Products: CollectionConfig = {
       },
     ],
     afterDelete: [
-      // Desactivación lógica en NestJS cuando un producto se elimina de Payload.
-      // - Nunca borra físicamente en PostgreSQL: visible=false y status='draft'.
-      // - Los errores se registran con contexto para facilitar depuración.
+      // DesactivaciÃ³n lÃ³gica en NestJS cuando un producto se elimina de Payload.
+      // - Nunca borra fÃ­sicamente en PostgreSQL: visible=false y status='draft'.
+      // - Los errores se registran con contexto para facilitar depuraciÃ³n.
       async ({ id }) => {
         try {
           await deactivateProductInNestJS(Number(id));
         } catch (error) {
           console.error(
-            `[Payload→NestJS] Error en afterDelete (payloadId=${id}):`,
+            `[Payloadâ†’NestJS] Error en afterDelete (payloadId=${id}):`,
             error instanceof Error ? error.message : String(error),
           );
         }

@@ -43,9 +43,9 @@ export class SyncController {
         "title, slug e isbn son campos obligatorios",
       );
     }
-    // Ownership SAP (Fase 1): price NO es obligatorio. Si viene, se acepta por
-    // compatibilidad pero el servicio lo ignora para persistencia.
-    // No se valida ni se persiste data.price/data.inventory/data.appliesTax/data.taxValue/data.weight.
+    // Precio: se acepta y persiste (CMS es la fuente actual del storefront).
+    // Otros campos comerciales SAP (inventory/appliesTax/taxValue/weight) se aceptan
+    // por compatibilidad pero el servicio los ignora por política de ownership (Fase 1).
 
     const result = await this.syncService.upsertProduct(data);
 

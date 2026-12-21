@@ -46,6 +46,7 @@ model Product {
   price           Int
   imageUrl        String?
   galleryImageUrls String[]      @default([])
+  detailAmbientImageUrl String?
   categoryName    String?
   categoryId      Int?
   category        Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)

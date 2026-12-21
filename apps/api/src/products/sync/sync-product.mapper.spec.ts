@@ -1,4 +1,4 @@
-﻿import { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { buildSyncProductCreateData, buildSyncProductUpdateData, normalizeSyncGalleryImageUrls } from "./sync-product.mapper";
 
 describe("sync-product.mapper", () => {
@@ -28,7 +28,7 @@ describe("sync-product.mapper", () => {
     expect(normalizeSyncGalleryImageUrls(null)).toEqual([]);
   });
 
-  it("create incluye defaults SAP y campos editoriales; gallery normalizada", () => {
+  it("create usa precio de CMS y defaults SAP para campos no gestionados; gallery normalizada", () => {
     const create = buildSyncProductCreateData({
       data: { ...baseData, galleryImageUrls: [" x ", "x", "y"], price: 999, inventory: 5, appliesTax: true, taxValue: 19, weight: 2 },
       categoryId: 7,
@@ -42,7 +42,7 @@ describe("sync-product.mapper", () => {
       slug: "titulo",
       isbn: "ISBN-1",
       author: "Autor",
-      price: 0,
+      price: 999,
       inventory: 0,
       appliesTax: false,
       taxValue: null,
@@ -57,7 +57,7 @@ describe("sync-product.mapper", () => {
     expect((create as any).subcategories).toEqual({ connect: [{ id: 3 }] });
   });
 
-  it("update NO incluye campos SAP aunque vengan en input y preserva policy", () => {
+  it("update sincroniza precio de CMS pero NO incluye otros campos SAP no gestionados", () => {
     const update = buildSyncProductUpdateData({
       data: { ...baseData, price: 999, inventory: 5, appliesTax: true, taxValue: 19, weight: 2 },
       categoryId: 7,
@@ -65,7 +65,7 @@ describe("sync-product.mapper", () => {
       tagConnect: [{ id: 1 }],
     } as any);
 
-    expect(update).not.toHaveProperty("price");
+    expect(update.price).toBe(999);
     expect(update).not.toHaveProperty("inventory");
     expect(update).not.toHaveProperty("appliesTax");
     expect(update).not.toHaveProperty("taxValue");

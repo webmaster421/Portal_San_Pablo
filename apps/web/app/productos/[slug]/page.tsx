@@ -168,13 +168,17 @@ export default async function ProductDetailPage({
   );
 
   const allProducts = await getProducts().catch(() => []);
+  const sideImageUrl = resolveImageUrl(
+    product.detailAmbientImageUrl as unknown as string | { url?: string | null } | null,
+    cmsBaseUrl,
+  );
   const related = allProducts
     .filter((p) => p.id !== product.id)
     .filter((p) => (product.categoryId != null ? p.categoryId === product.categoryId : true))
     .slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-[#fbfaf8] text-gray-900">
+    <div className="min-h-screen bg-[#fff] text-gray-900">
       <AnnouncementBar />
       <StoreHeader />
 
@@ -200,16 +204,16 @@ export default async function ProductDetailPage({
           <ProductDetailInfo product={product} />
         </section>
 
-        <ProductDetailTabs product={product} />
+        <ProductDetailTabs
+          product={product}
+          sideImageSrc={sideImageUrl}
+          sideImageAlt={product.title}
+        />
 
         {related.length > 0 && (
           <section className="mt-14 sm:mt-16">
             <div className="max-w-2xl mb-8">
-              <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-gray-500 mb-3">Selección recomendada</p>
               <h2 className="text-2xl sm:text-[32px] leading-tight font-semibold tracking-[-0.02em] text-gray-950">También te puede interesar</h2>
-              <p className="mt-3 text-[15px] leading-7 text-gray-600">
-                Otros libros para continuar tu camino de formación y lectura.
-              </p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {related.map((item, index) => (

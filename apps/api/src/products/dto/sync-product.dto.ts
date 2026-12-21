@@ -65,6 +65,12 @@ export class SyncProductInputDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
+  detailAmbientImageUrl?: string | null;
+
+
+  @IsOptional()
+  @IsString()
   @MaxLength(255)
   categoryName?: string | null;
 

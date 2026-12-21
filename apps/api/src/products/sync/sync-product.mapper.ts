@@ -1,4 +1,4 @@
-﻿import { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import type { SyncProductInput } from "./sync.service";
 
 export const SAP_COMMERCIAL_CREATE_DEFAULTS = {
@@ -37,6 +37,9 @@ export function buildSyncProductCreateData(args: {
     isbn: data.isbn,
     author: data.author ?? null,
     ...SAP_COMMERCIAL_CREATE_DEFAULTS,
+    // El precio se toma desde CMS/Payload (fuente actual del catálogo).
+    // Se mantiene el default solo como respaldo si no viene informado.
+    price: data.price ?? SAP_COMMERCIAL_CREATE_DEFAULTS.price,
     imageUrl: data.imageUrl ?? null,
     galleryImageUrls: normalizedGalleryImageUrls,
     categoryName: data.categoryName ?? null,
@@ -75,6 +78,7 @@ export function buildSyncProductUpdateData(args: {
     author: data.author ?? null,
     imageUrl: data.imageUrl ?? null,
     ...(galleryImageUrlsProvided ? { galleryImageUrls: normalizedGalleryImageUrls } : {}),
+    detailAmbientImageUrl: data.detailAmbientImageUrl ?? null,
     categoryName: data.categoryName ?? null,
     categoryId,
     width: data.width ?? null,
@@ -93,9 +97,12 @@ export function buildSyncProductUpdateData(args: {
     subcategories: { set: subcategoryConnect },
   };
 
-  // Defensa expl��cita: garantizar que updateData no contenga campos SAP.
-  // (protege contra regresiones futuras al editar este mǸtodo)
-  delete (updateData as Record<string, unknown>).price;
+  // Precio: CMS/Payload es la fuente actual del precio en storefront.
+  if (data.price !== undefined) {
+    updateData.price = data.price;
+  }
+
+  // Defensa explicita: campos SAP no gestionados por CMS en esta fase.
   delete (updateData as Record<string, unknown>).inventory;
   delete (updateData as Record<string, unknown>).appliesTax;
   delete (updateData as Record<string, unknown>).taxValue;

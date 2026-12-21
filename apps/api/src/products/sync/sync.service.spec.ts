@@ -91,7 +91,7 @@ describe("SyncService", () => {
       price: 12345,
     };
 
-    it("A/C/D/B: update NO incluye campos SAP aunque Payload los envíe; create usa defaults provisionales", async () => {
+    it("A/C/D/B: update sincroniza precio CMS pero NO incluye otros campos SAP; create usa precio CMS y defaults SAP", async () => {
       prisma.product.upsert.mockResolvedValue({ id: 1, payloadId: 77 });
 
       await service.upsertProduct({ ...basePayload } as any);
@@ -99,15 +99,15 @@ describe("SyncService", () => {
       expect(prisma.product.upsert).toHaveBeenCalledTimes(1);
       const arg = prisma.product.upsert.mock.calls[0][0];
 
-      // Update: sin campos SAP
-      expect(arg.update).not.toHaveProperty("price");
+      // Update: precio sí se sincroniza (fuente CMS/storefront); otros SAP no.
+      expect(arg.update.price).toBe(12345);
       expect(arg.update).not.toHaveProperty("inventory");
       expect(arg.update).not.toHaveProperty("appliesTax");
       expect(arg.update).not.toHaveProperty("taxValue");
       expect(arg.update).not.toHaveProperty("weight");
 
-      // Create: defaults provisionales SAP (solo creación)
-      expect(arg.create.price).toBe(0);
+      // Create: precio desde CMS; defaults provisionales para otros SAP.
+      expect(arg.create.price).toBe(12345);
       expect(arg.create.inventory).toBe(0);
       expect(arg.create.appliesTax).toBe(false);
       expect(arg.create.taxValue).toBeNull();
@@ -206,12 +206,13 @@ describe("SyncService", () => {
       for (const call of prisma.product.upsert.mock.calls) {
         const arg = call[0];
         expect(arg.where).toEqual({ payloadId: 77 });
-        expect(arg.update).not.toHaveProperty("price");
+        // Precio se sincroniza desde CMS (fuente actual storefront).
+        expect(arg.update.price).toBeDefined();
         expect(arg.update).not.toHaveProperty("inventory");
         expect(arg.update).not.toHaveProperty("appliesTax");
         expect(arg.update).not.toHaveProperty("taxValue");
         expect(arg.update).not.toHaveProperty("weight");
-        expect(arg.create.price).toBe(0);
+        expect(typeof arg.create.price).toBe("number");
         expect(arg.create.inventory).toBe(0);
         expect(arg.create.appliesTax).toBe(false);
         expect(arg.create.taxValue).toBeNull();
@@ -241,7 +242,7 @@ describe("SyncService", () => {
         meta: { target },
       } as any);
 
-    it("A: P2002 por payloadId reintenta una sola vez con mismos args y sin campos SAP en update", async () => {
+    it("A: P2002 por payloadId reintenta una sola vez con mismos args y sin campos SAP no gestionados en update", async () => {
       prisma.product.upsert
         .mockRejectedValueOnce(p2002(["payloadId"]))
         .mockResolvedValueOnce({ id: 1, payloadId: 500 });
@@ -257,12 +258,12 @@ describe("SyncService", () => {
 
       for (const args of [firstArgs, secondArgs]) {
         expect(args.where).toEqual({ payloadId: 500 });
-        expect(args.update).not.toHaveProperty("price");
+        expect(args.update.price).toBe(999);
         expect(args.update).not.toHaveProperty("inventory");
         expect(args.update).not.toHaveProperty("appliesTax");
         expect(args.update).not.toHaveProperty("taxValue");
         expect(args.update).not.toHaveProperty("weight");
-        expect(args.create.price).toBe(0);
+        expect(args.create.price).toBe(999);
         expect(args.create.inventory).toBe(0);
         expect(args.create.appliesTax).toBe(false);
         expect(args.create.taxValue).toBeNull();

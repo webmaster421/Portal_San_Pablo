@@ -18,6 +18,7 @@ export interface Product {
   price: number;
   imageUrl: string | null;
   galleryImageUrls?: string[] | null;
+  detailAmbientImageUrl?: string | null;
   categoryName: string | null;
   categoryId: number | null;
   weight: string | null;

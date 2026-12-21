@@ -241,11 +241,11 @@ export interface Product {
    */
   slug: string;
   /**
-   * Imagen principal. Se mostrará primero en la tienda.
+   * Imagen principal. Se mostrarÃ¡ primero en la tienda.
    */
   image?: (number | null) | Media;
   /**
-   * Agrega, elimina o reordena imágenes adicionales. La imagen principal se define en el campo anterior y no debe repetirse aquí.
+   * Agrega, elimina o reordena imÃ¡genes adicionales. La imagen principal se define en el campo anterior y no debe repetirse aquÃ­.
    */
   galleryImages?:
     | {
@@ -253,6 +253,10 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Imagen de ambiente que se muestra en el lado derecho de la sección de detalles del producto.
+   */
+  detailAmbientImage?: (number | null) | Media;
   /**
    * Introduce el ISBN del libro.
    */
@@ -263,11 +267,11 @@ export interface Product {
    */
   price: number;
   /**
-   * Opcional si el producto tiene al menos una categoría secundaria.
+   * Opcional si el producto tiene al menos una categorÃ­a secundaria.
    */
   category?: (number | null) | Category;
   /**
-   * Opcional. Si asignas una categoría secundaria, el producto aparecerá solo en esa subcategoría (no en la categoría principal ni en otras subcategorías). No combines con categoría principal.
+   * Opcional. Si asignas una categorÃ­a secundaria, el producto aparecerÃ¡ solo en esa subcategorÃ­a (no en la categorÃ­a principal ni en otras subcategorÃ­as). No combines con categorÃ­a principal.
    */
   subcategories?: (number | Subcategory)[] | null;
   /**
@@ -286,7 +290,7 @@ export interface Product {
     height?: number | null;
   };
   /**
-   * Introduce el número de páginas del libro. Opcional.
+   * Introduce el nÃºmero de pÃ¡ginas del libro. Opcional.
    */
   pages?: number | null;
   /**
@@ -302,11 +306,11 @@ export interface Product {
    */
   isNew?: boolean | null;
   /**
-   * Permite ocultar el producto del listado público.
+   * Permite ocultar el producto del listado pÃºblico.
    */
   visible?: boolean | null;
   /**
-   * Introduce el número de unidades en inventario.
+   * Introduce el nÃºmero de unidades en inventario.
    */
   inventory?: number | null;
   description?: {
@@ -580,6 +584,7 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         id?: T;
       };
+  detailAmbientImage?: T;
   isbn?: T;
   author?: T;
   price?: T;
