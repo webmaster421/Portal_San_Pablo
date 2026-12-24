@@ -70,7 +70,7 @@ export default function RecommendedProductsCarousel({
 
   return (
     <section
-      className={headerLayout === "title-start-line" ? "mt-4 pt-2" : "mt-4 pt-4 border-t border-gray-200"}
+      className={headerLayout === "title-start-line" ? "" : "mt-4 pt-4 border-t border-gray-200"}
       aria-label={title}
     >
       {headerLayout === "title-start-line" ? (

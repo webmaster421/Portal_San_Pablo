@@ -6,6 +6,7 @@ import ProductDetailInfo from "@/components/product/ProductDetailInfo";
 import ProductDetailTabs from "@/components/product/ProductDetailTabs";
 import ProductTrustSection from "@/components/product/ProductTrustSection";
 import ProductCard from "@/components/ProductCard";
+import CategoryHeaderNav from "@/components/layout/category-header-nav";
 import { getProductBySlug, getProducts } from "@/services/product.service";
 import { resolveImageUrl } from "@/lib/image-url";
 
@@ -36,62 +37,22 @@ function AnnouncementBar() {
   );
 }
 
-function StoreHeader() {
-  return (
-    <header className="bg-white/95 border-b border-gray-200 sticky top-0 z-30 backdrop-blur">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-8 min-h-[76px] flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3 min-w-0">
-          <div className="h-10 w-10 rounded-full border border-gray-200 bg-[#faf8f6] flex items-center justify-center text-[13px] font-semibold text-gray-800">
-            SP
-          </div>
-          <div className="min-w-0 leading-tight">
-            <p className="text-[15px] sm:text-[17px] font-semibold tracking-[-0.01em] text-gray-900 truncate">Librería San Pablo</p>
-            <p className="hidden sm:block text-[11px] text-gray-500 tracking-[0.04em] uppercase">Libros y formación cristiana</p>
-          </div>
-        </Link>
 
-        <nav className="hidden lg:flex items-center gap-7 text-[14px] text-gray-700">
-          {["Libros", "Biblias", "Espiritualidad", "Formación cristiana", "Ofertas"].map((item) => (
-            <span key={item} className="hover:text-gray-950 transition-colors cursor-default">
-              {item}
-            </span>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2 sm:gap-3 text-gray-700">
-          {[
-            { label: "Buscar", path: "M11 11a6 6 0 1 0 0-.01L11 11Zm0 0 4.2 4.2" },
-            { label: "Cuenta", path: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" },
-            { label: "Favoritos", path: "M12 20s-6.5-4.2-9-8.3C1.2 8.8 2 6 4.5 4.6A5 5 0 0 1 12 6.2a5 5 0 0 1 7.5-1.6C22 6 22.8 8.8 21 11.7 18.5 15.8 12 20 12 20Z" },
-          ].map((icon) => (
-            <button key={icon.label} type="button" aria-label={icon.label} className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 transition-colors">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d={icon.path} strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-          ))}
-          <button type="button" aria-label="Carrito" className="relative inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 transition-colors">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 4h2l1.1 10.2a1 1 0 0 0 1 .9h8.7a1 1 0 0 0 1-.8L18 8H7" strokeLinecap="round" strokeLinejoin="round" /><circle cx="9" cy="18.5" r="1.2" /><circle cx="15.5" cy="18.5" r="1.2" /></svg>
-            <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B31217] text-white text-[10px] leading-4 text-center">0</span>
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function Footer() {
   return (
-    <footer className="bg-[#f7f5f2] border-t border-gray-200 mt-16 pb-[calc(env(safe-area-inset-bottom)+92px)] lg:pb-0">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-8 py-12 sm:py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
-          <div className="lg:col-span-1">
+    <footer className="bg-white border-t border-gray-200 mt-16 pb-[calc(env(safe-area-inset-bottom)+92px)] lg:pb-0">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-8 py-8 sm:py-14">
+        <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-8 sm:gap-x-6 lg:gap-8">
+          <div className="col-span-3 sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full border border-gray-200 bg-white flex items-center justify-center text-[13px] font-semibold text-gray-800">SP</div>
               <p className="text-[16px] font-semibold text-gray-900">Librería San Pablo</p>
             </div>
-            <p className="mt-4 text-sm leading-7 text-gray-600 max-w-[28ch]">
+            <p className="mt-3 sm:mt-4 text-sm leading-6 sm:leading-7 text-gray-600 max-w-[34ch]">
               Libros y recursos para la oración, la formación y el acompañamiento espiritual.
             </p>
-            <div className="mt-5 flex items-center gap-3 text-gray-500">
+            <div className="mt-4 flex items-center gap-3 text-gray-500">
               {["Facebook", "Instagram", "YouTube"].map((name) => (
                 <span key={name} aria-label={name} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-[11px]">
                   {name.slice(0, 2)}
@@ -100,28 +61,28 @@ function Footer() {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900">Nuestra librería</h3>
-            <ul className="mt-4 space-y-3 text-sm text-gray-600">
-              {["Quiénes somos", "Nuestra misión", "Nuestras sedes", "Contacto"].map((item) => <li key={item}>{item}</li>)}
+          <div className="col-span-1 min-w-0">
+            <h3 className="text-[13px] sm:text-sm font-semibold text-gray-900 leading-snug">Nuestra librería</h3>
+            <ul className="mt-3 space-y-2 text-[12px] sm:text-sm text-gray-600">
+              {["Quiénes somos", "Nuestra misión", "Nuestras sedes", "Contacto"].map((item) => <li key={item} className="leading-snug break-words">{item}</li>)}
             </ul>
           </div>
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900">Categorías</h3>
-            <ul className="mt-4 space-y-3 text-sm text-gray-600">
-              {["Libros", "Biblias", "Espiritualidad", "Formación cristiana", "Productos religiosos"].map((item) => <li key={item}>{item}</li>)}
+          <div className="col-span-1 min-w-0">
+            <h3 className="text-[13px] sm:text-sm font-semibold text-gray-900 leading-snug">Categorías</h3>
+            <ul className="mt-3 space-y-2 text-[12px] sm:text-sm text-gray-600">
+              {["Libros", "Biblias", "Espiritualidad", "Formación cristiana", "Productos religiosos"].map((item) => <li key={item} className="leading-snug break-words">{item}</li>)}
             </ul>
           </div>
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900">Servicio al cliente</h3>
-            <ul className="mt-4 space-y-3 text-sm text-gray-600">
-              {["Preguntas frecuentes", "Envíos", "Cambios y devoluciones", "Medios de pago", "Políticas de privacidad"].map((item) => <li key={item}>{item}</li>)}
+          <div className="col-span-1 min-w-0">
+            <h3 className="text-[13px] sm:text-sm font-semibold text-gray-900 leading-snug">Servicio al cliente</h3>
+            <ul className="mt-3 space-y-2 text-[12px] sm:text-sm text-gray-600">
+              {["Preguntas frecuentes", "Envíos", "Cambios y devoluciones", "Medios de pago", "Políticas de privacidad"].map((item) => <li key={item} className="leading-snug break-words">{item}</li>)}
             </ul>
           </div>
-          <div>
+          <div className="col-span-3 sm:col-span-2 lg:col-span-1">
             <h3 className="text-sm font-semibold text-gray-900">Recibe nuestras novedades</h3>
-            <p className="mt-4 text-sm leading-6 text-gray-600">Conoce lanzamientos, recomendaciones y contenidos para tu camino de lectura.</p>
-            <form className="mt-4 space-y-3" action="#" method="post">
+            <p className="mt-3 text-[13px] sm:text-sm leading-6 text-gray-600">Conoce lanzamientos, recomendaciones y contenidos para tu camino de lectura.</p>
+            <form className="mt-3 space-y-3 sm:max-w-sm lg:max-w-none" action="#" method="post">
               <label htmlFor="newsletter-email" className="sr-only">Correo electrónico</label>
               <input id="newsletter-email" type="email" placeholder="Tu correo electrónico" className="w-full h-11 rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-gray-500" />
               <button type="button" className="h-11 w-full rounded-[10px] bg-[#1f1a17] px-4 text-sm font-medium text-white hover:bg-black transition-colors">Suscribirme</button>
@@ -132,7 +93,7 @@ function Footer() {
       <div className="border-t border-gray-200">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-8 py-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between text-[12px] text-gray-500">
           <p>© {new Date().getFullYear()} Librería San Pablo. Todos los derechos reservados.</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>Términos y condiciones</span>
             <span>Política de privacidad</span>
           </div>
@@ -180,7 +141,7 @@ export default async function ProductDetailPage({
   return (
     <div className="min-h-screen bg-[#fff] text-gray-900">
       <AnnouncementBar />
-      <StoreHeader />
+      <CategoryHeaderNav />
 
       <main className="mx-auto max-w-[1280px] px-4 sm:px-8 pb-10">
         <nav aria-label="Ruta de navegación" className="py-5 sm:py-6">

@@ -5,6 +5,13 @@ import {
 } from "../sync/nestjs-sync";
 import { resolveCmsMediaUrl } from "../sync/media-url";
 
+const slugify = (value: string): string =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "");
+
 export const Categories: CollectionConfig = {
   slug: "categories",
   admin: {
@@ -99,6 +106,19 @@ export const Categories: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [
+      async ({ data }) => {
+        if (data) {
+          const slug = data?.slug;
+          if (!slug) {
+            data.slug = slugify(data?.name ?? "");
+          } else if (typeof slug === "string") {
+            data.slug = slugify(slug);
+          }
+        }
+        return data;
+      },
+    ],
     beforeDelete: [
       async ({ req, id }) => {
         const [products, subcategories] = await Promise.all([

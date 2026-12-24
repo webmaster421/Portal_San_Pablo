@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
 import "swiper/css";
@@ -42,37 +41,36 @@ export default function HomeHeroBannerSection({
     const isFirstBanner = index === 0;
 
     return (
-      <picture className="block w-full h-full">
+      <picture className="block w-full md:h-full">
         {mobileImageUrl && (
           <source
             media="(max-width: 768px)"
             srcSet={mobileImageUrl}
           />
         )}
-        <Image
+        <img
           src={imageUrl ?? mobileImageUrl ?? ""}
           alt={banner.alt ?? banner.title}
-          className="block w-full h-full object-cover rounded-xl"
+          className="block w-full h-auto aspect-auto md:h-full md:aspect-[1905/412] object-contain"
           loading={isFirstBanner ? "eager" : "lazy"}
           fetchPriority={isFirstBanner ? "high" : "auto"}
-          width={1200}
-          height={600}
-          sizes="(max-width: 768px) 100vw, 50vw"
-          unoptimized
+          width={1905}
+          height={412}
         />
       </picture>
     );
   };
 
   return (
-    <section className="relative rounded-3xl mb-6 lg:mb-8 overflow-hidden h-[200px] lg:h-[320px] bg-transparent">
+    <section className="relative rounded-3xl mb-6 lg:mb-8 overflow-hidden bg-transparent">
       <Swiper
         modules={[Pagination, Autoplay]}
         slidesPerView={1}
         spaceBetween={4}
         pagination={{ clickable: true }}
         autoplay={{ delay: 5000 }}
-       className="hero-swiper h-full w-full"
+        autoHeight
+        className="hero-swiper w-full md:aspect-[1905/412]"
       >
         {bannersLoading ? (
           <>

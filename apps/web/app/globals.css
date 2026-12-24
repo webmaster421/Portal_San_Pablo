@@ -148,3 +148,12 @@
     box-shadow: var(--focus-ring);
   }
 }
+
+/* Hide scrollbar (keep scroll behavior) */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

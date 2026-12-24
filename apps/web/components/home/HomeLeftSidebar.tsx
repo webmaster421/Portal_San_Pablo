@@ -5,43 +5,77 @@ import { IconMenu } from "@/components/ui";
 import { NavigationItem } from "@/types/navigation";
 import type { Subcategory } from "@/types/subcategory";
 
-interface SidebarProps {
+interface HomeLeftSidebarProps {
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  leftOpen?: boolean;
+  onToggleLeft?: () => void;
   navItems: NavigationItem[];
   subcategories: Subcategory[];
 }
 
-export default function Sidebar({
+export default function HomeLeftSidebar({
   sidebarOpen,
   setSidebarOpen,
+  leftOpen = true,
+  onToggleLeft,
   navItems,
   subcategories,
-}: SidebarProps) {
+}: HomeLeftSidebarProps) {
   return (
     <aside
-      className={`fixed lg:relative inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
+      className={[
+        "fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-all duration-300 ease-in-out overflow-hidden shrink-0",
+        sidebarOpen ? "translate-x-0" : "-translate-x-full",
+        leftOpen
+          ? "lg:relative lg:translate-x-0 lg:w-64 lg:opacity-100"
+          : "lg:relative lg:translate-x-0 lg:w-0 lg:opacity-0 lg:border-r-0 lg:pointer-events-none",
+      ].join(" ")}
     >
-      <div className="flex flex-col h-full lg:h-[100vh] lg:overflow-y-auto">
-        <div className="p-5 border-b border-gray-100 flex items-center gap-2 shrink-0">
+      <div className="flex flex-col h-full lg:h-[100vh] lg:overflow-y-auto w-64">
+        <div className="p-5 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
           <span className="text-xl font-bold text-gray-900 tracking-tight">San Pablo</span>
+          <button
+            type="button"
+            onClick={onToggleLeft}
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+            aria-label="Ocultar panel izquierdo"
+            title="Ocultar panel izquierdo"
+          >
+            <IconMenu className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="p-4 flex-1 overflow-y-auto">
-        
           <nav className="space-y-1">
-            {navItems.map((item) => (
-              <button
-                key={item.name}
-                onClick={() => {}}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  item.active ? "bg-[#BB080B] text-white shadow-sm" : "text-black hover:bg-[#BB080B] hover:text-white"
-                }`}
-              >
-                {item.icon}
-                <span>{item.name}</span>
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const className = `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                item.active
+                  ? "bg-[#BB080B] text-white shadow-sm"
+                  : "text-black hover:bg-[#BB080B] hover:text-white"
+              }`;
+
+              if (item.href) {
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={() => setSidebarOpen(false)}
+                    className={className}
+                  >
+                    {item.icon}
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              }
+
+              return (
+                <button key={item.name} onClick={() => {}} className={className}>
+                  {item.icon}
+                  <span>{item.name}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
 

@@ -1,10 +1,10 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { NavigationItem } from "@/types/navigation";
-import Sidebar from "@/components/layout/sidebar";
+import HomeLeftSidebar from "@/components/home/HomeLeftSidebar";
 import Header from "@/components/layout/header";
-import { IconInbox, IconLesson, IconTask, IconGroup } from "@/components/ui";
+import { IconInbox, IconLesson, IconBread, IconGroup } from "@/components/ui";
 import HomeRightSidebar from "@/components/home/HomeRightSidebar";
 import MobileBottomNav from "@/components/home/MobileBottomNav";
 import MobileSidebarOverlay from "@/components/home/MobileSidebarOverlay";
@@ -32,27 +32,39 @@ export default function HomePageClient({
   cmsUrl,
 }: Props) {
   const navItems: NavigationItem[] = [
-    { name: "Inicio", icon: <IconInbox />, active: true },
-    { name: "Autores", icon: <IconLesson />, active: false },
-    { name: "Novedades", icon: <IconTask />, active: false },
-    { name: "Promociones", icon: <IconGroup />, active: false },
+    { name: "Inicio", icon: <IconInbox />, active: true, href: "/" },
+    { name: "Autores", icon: <IconLesson />, active: false, href: "/autores" },
+    { name: "Pan de la palabra", icon: <IconBread />, active: false, href: "/pan-de-la-palabra" },
+    { name: "Promociones", icon: <IconGroup />, active: false, href: "/promociones" },
   ];
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
 
   return (
     <div className="flex min-h-screen bg-gray-50 overflow-x-hidden lg:overflow-y-hidden">
       <MobileSidebarOverlay isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <Sidebar
+      <HomeLeftSidebar
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
+        leftOpen={leftOpen}
+        onToggleLeft={() => setLeftOpen((v) => !v)}
         navItems={navItems}
         subcategories={subcategories}
       />
 
       <main className="flex-1 flex flex-col min-w-0 lg:ml-0 lg:h-[100vh] lg:overflow-hidden">
-        <Header onOpenSidebar={() => setSidebarOpen(true)} />
+        <Suspense fallback={null}>
+          <Header
+            onOpenSidebar={() => setSidebarOpen(true)}
+            leftOpen={leftOpen}
+            rightOpen={rightOpen}
+            onToggleLeft={() => setLeftOpen((v) => !v)}
+            onToggleRight={() => setRightOpen((v) => !v)}
+          />
+        </Suspense>
 
         <div className="flex-1 overflow-y-auto p-4 pb-24 lg:p-6 lg:pb-6 space-y-6 lg:space-y-8">
           <HomeHeroBannerSection
@@ -77,7 +89,7 @@ export default function HomePageClient({
           />
         </div>
       </main>
-      <HomeRightSidebar />
+      <HomeRightSidebar open={rightOpen} onToggle={() => setRightOpen((v) => !v)} />
       <MobileBottomNav />
     </div>
   );

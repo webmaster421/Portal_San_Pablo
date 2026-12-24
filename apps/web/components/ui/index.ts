@@ -27,4 +27,5 @@ export {
   IconMenu,
   IconCart,
   IconExpand,
+  IconBread,
 } from "./icons";

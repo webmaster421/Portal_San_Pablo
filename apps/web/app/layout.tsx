@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Librería San Pablo",
+  title: "San Pablo",
   description: "Tienda en línea de libros, biblias y artículos religiosos",
 };
 

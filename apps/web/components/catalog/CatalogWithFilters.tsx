@@ -55,27 +55,6 @@ export default function CatalogWithFilters({
         </div>
       )}
 
-      <div className="mb-4 space-y-3 lg:hidden">
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm text-gray-700">{countLabel}</p>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
-          >
-            Filtrar productos
-          </button>
-        </div>
-        <input
-          type="search"
-          value={sidebarProps.state.searchQuery}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          placeholder="Buscar por nombre o ISBN"
-          aria-label="Buscar productos por nombre o ISBN"
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
-        />
-      </div>
-
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="hidden lg:block lg:w-[260px] lg:flex-shrink-0">
           <div className="border-r border-gray-200 pr-6">

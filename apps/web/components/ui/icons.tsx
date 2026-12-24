@@ -120,6 +120,13 @@ const IconExpand = ({ className }: SvgProps) => (
   </svg>
 );
 
+const IconBread = ({ className }: SvgProps) => (
+  <svg className={`w-4 h-4 text-gray-600 ${className ?? ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 9c0-3.314 3.134-5 7-5s7 1.686 7 5c0 1.657-.784 2.5-1 2.5v6a2 2 0 01-2 2H8a2 2 0 01-2-2v-6c-.216 0-1-.843-1-2.5z" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 10c.5 1 .5 2.5 0 4M12 9.5c.5 1.2.5 3 0 4.5M15 10c.5 1 .5 2.5 0 4" />
+  </svg>
+);
+
 export {
   IconInbox,
   IconLesson,
@@ -141,4 +148,5 @@ export {
   IconMenu,
   IconCart,
   IconExpand,
+  IconBread,
 };
